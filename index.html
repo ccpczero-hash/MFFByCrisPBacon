@@ -114,6 +114,12 @@ textarea{min-height:160px;font:13px/1.4 ui-monospace,monospace}
 .unis button.no{opacity:.45}
 .pg .back{grid-column:1/-1;justify-items:start;font-size:14px;min-height:40px}
 .pg button{display:grid;justify-items:center;gap:2px;padding:4px;min-height:0;font-size:12px;font-weight:500;line-height:1.2}.pg button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* overlays: lock page behind, fit above the phone keyboard */
+.ovl{bottom:auto;height:var(--vvh,100%);top:var(--vvt,0px);overscroll-behavior:contain}
+.pk{max-height:calc(var(--vvh,100vh) - 24px)}
+.pg,.pk,.pk.dp{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.lock{position:fixed;left:0;right:0;overflow:hidden}
+.pg button.nofit{opacity:.65;border-style:dashed}.pg .nofit .why{color:var(--bad);font-size:11px;white-space:normal}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -319,6 +325,7 @@ const ABIL=Object.fromEntries('Strong|Heightened Senses|Mind|Healing|Fast Moveme
 const CATS={...ATTR,ability:['Ability',ABIL]},CKEYS=[...KEYS,'ability'];
 const AB_=c=>c.ab||(c.ab=[]);
 const fits=(c,cond)=>!cond||KEYS.every(k=>!(cond[k]&&cond[k].length)||cond[k].includes(A(c)[k]))&&(!(cond.ability&&cond.ability.length)||AB_(c).some(x=>cond.ability.includes(x)));
+const whyNot=(c,cond)=>{const r=[];KEYS.forEach(k=>{if(cond&&cond[k]&&cond[k].length&&!cond[k].includes(A(c)[k]))r.push((ATTR[k][1][A(c)[k]]||'ไม่ระบุ '+ATTR[k][0]))});if(cond&&cond.ability&&cond.ability.length&&!AB_(c).some(x=>cond.ability.includes(x)))r.push('ไม่มี Ability ที่กำหนด');return r.join(', ')||'?'};
 const condTxt=cond=>CKEYS.filter(k=>cond&&cond[k]&&cond[k].length).map(k=>cond[k].map(v=>CATS[k][1][v]).join('/')).join(' · ');
 const label=c=>c.uni?`${c.name} · ${c.uni}`:c.name;
 let ICONS={};
@@ -995,12 +1002,22 @@ function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').va
     $('pkG').innerHTML=`<button class="back" data-back="1">← กลับไปเลือกตัวละคร</button><p class="mut" style="grid-column:1/-1;margin:0">${esc(d.name)} · เลือกชุด${u?' (ตัวนี้ใช้แล้ววันนี้)':''}</p>`+
       g.map(c=>{const bad=u||c.notOwned||(fo&&!fits(c,cond));return`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`}).join('');return}
   pkHero=null;
-  const out=[];for(const[k,g]of G){const d=g.find(x=>x.def)||g[0];
-    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(fo&&!g.some(x=>!x.notOwned&&fits(x,cond)))continue;if(!g.some(x=>!x.notOwned))continue;
-    const el=afElig(d,mates);if(!el.ok){hid.push(`${d.name} (${el.need})`);continue}
+  const out=[],miss=[];for(const[k,g]of G){const d=g.find(x=>x.def)||g[0];
+    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fits(x,cond));if(nofit&&!q)continue;if(nofit){miss.push(`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(whyNot(d,cond))}</span></button>`);continue}
+    const el=afElig(d,mates),warnS=!el.ok&&mates.length>=2;
     const u=used.has(k),n=g.length;
-    out.push(`<button ${n>1&&!u?`data-ph="${esc(k)}"`:`data-pc="${d.id}"`}${u?' disabled class="used"':''}>${av(d)}<span>${esc(n>1?d.name:label(d))}</span>${strip(d)}${u?'<span class="mut">ใช้แล้ววันนี้</span>':n>1?`<span class="mut">${n} ชุด ›</span>`:''}</button>`)}
-  $('pkG').innerHTML=(out.join('')||'<p class="mut">ไม่พบตัวที่เข้าเงื่อนไข ลองเอาติ๊ก “เฉพาะที่เข้าเงื่อนไข” ออก หรือใส่ข้อมูลตัวละครในแท็บตัวละคร</p>')+(hid.length?`<p class="mut" style="grid-column:1/-1;margin:6px 0 0;font-size:12px">ซ่อน ${hid.length} ตัวที่เอฟเฟกต์ Support ไม่มีเป้าหมายในทีมนี้: ${esc(hid.slice(0,6).join(', '))}${hid.length>6?'…':''}</p>`:'')}
+    out.push(`<button ${n>1&&!u?`data-ph="${esc(k)}"`:`data-pc="${d.id}"`}${u?' disabled class="used"':''}>${av(d)}<span>${esc(n>1?d.name:label(d))}</span>${strip(d)}${u?'<span class="mut">ใช้แล้ววันนี้</span>':n>1?`<span class="mut">${n} ชุด ›</span>`:''}${warnS?`<span class="why" style="color:var(--bad);font-size:11px;white-space:normal">Support ไม่มีเป้าหมาย (${esc(el.need)})</span>`:''}</button>`)}
+  $('pkG').innerHTML=(out.join('')||'<p class="mut" style="grid-column:1/-1">ไม่พบตัวที่เข้าเงื่อนไข ลองเอาติ๊ก “เฉพาะที่เข้าเงื่อนไข” ออก หรือใส่ข้อมูลตัวละครในแท็บตัวละคร</p>')+(hid.length?`<p class="mut" style="grid-column:1/-1;margin:6px 0 0;font-size:12px">ซ่อน ${hid.length} ตัวที่เอฟเฟกต์ Support ไม่มีเป้าหมายในทีมนี้: ${esc(hid.slice(0,6).join(', '))}${hid.length>6?'…':''}</p>`:'')+(miss.length?`<p class="mut" style="grid-column:1/-1;margin:8px 0 0">ชื่อตรงแต่ไม่เข้าเงื่อนไขรอบนี้ (กดเลือกได้ แต่จะถูกแจ้งว่าผิดเงื่อนไข):</p>`+miss.join(''):'')}
+
+// lock background scroll while any overlay is open (iOS scrolls the page behind otherwise)
+(function(){const ids=['ovl','covl','dovl'];let y=0,locked=false;
+  const vv=()=>{const v=window.visualViewport,r=document.documentElement.style;r.setProperty('--vvh',(v?v.height:innerHeight)+'px');r.setProperty('--vvt',(v?v.offsetTop:0)+'px')};
+  vv();if(window.visualViewport){visualViewport.addEventListener('resize',vv);visualViewport.addEventListener('scroll',vv)}addEventListener('resize',vv);
+  const chk=()=>{const open=ids.some(i=>{const e=$(i);return e&&!e.classList.contains('hide')});
+    if(open&&!locked){y=scrollY;document.body.style.top=-y+'px';document.body.classList.add('lock');locked=true}
+    else if(!open&&locked){document.body.classList.remove('lock');document.body.style.top='';scrollTo(0,y);locked=false}};
+  const mo=new MutationObserver(chk);ids.forEach(i=>{const e=$(i);if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});
+})();
 function closePick(){$('ovl').classList.add('hide');target=null;pkHero=null}
 $('pkQ').addEventListener('input',()=>{pkHero=null;renderPick()});$('pkFit').addEventListener('change',renderPick);$('pkR').addEventListener('change',renderPick);$('pkX').onclick=closePick;
 $('pkNone').dataset.pc='';$('ovl').addEventListener('click',e=>{if(e.target.id==='ovl')closePick()});
