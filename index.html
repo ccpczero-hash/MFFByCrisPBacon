@@ -120,6 +120,10 @@ textarea{min-height:160px;font:13px/1.4 ui-monospace,monospace}
 .pg,.pk,.pk.dp{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pg button.nofit{opacity:.65;border-style:dashed}.pg .nofit .why{color:var(--bad);font-size:11px;white-space:normal}
+.pcw{position:relative;display:grid}.pcw>button:first-child{width:100%;height:100%}
+.pg .pcw>button.pi{position:absolute;top:3px;right:3px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font:700 14px/1 Georgia,serif;font-style:italic;background:#0d2a55;border:1px solid var(--acc);color:#cfe6ff;z-index:1}
+.pg .pcw>button.pi.on{background:var(--acc);color:#fff}
+.pinfo-box{grid-column:1/-1;display:grid;gap:6px;padding:10px;border:1px solid var(--acc);border-radius:10px;background:var(--deep);font-size:13px;text-align:start}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -897,6 +901,7 @@ document.addEventListener('click',e=>{
   if(d.cond){ctarget=d.cond;$('covl').classList.remove('hide');renderCond()}
   if(d.cv){const[i,m]=ctarget.split('.'),[k,v]=d.cv.split('.'),r=S.rounds[i][m],c=r.c||(r.c={}),a=c[k]||(c[k]=[]);const x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);save();renderCond()}
   if(d.slot){target=d.slot;$('pkQ').value='';$('ovl').classList.remove('hide');renderPick();$('pkQ').focus()}
+  if(d.pinfo){pkInfo=pkInfo===d.pinfo?null:d.pinfo;renderPick();return}
   if(d.ph){pkHero=d.ph;renderPick();$('pkG').scrollTop=0;return}
   if(d.back){pkHero=null;renderPick();return}
   if(d.exp){open.has(d.exp)?open.delete(d.exp):open.add(d.exp);renderChars();return}
@@ -993,6 +998,14 @@ function afElig(cand,mates){const L=fxList(cand);if(!L.length)return{ok:true};
   if(L.some(e=>!e.to||e.to==='Self'))return{ok:true};
   const ok=L.some(e=>{const p=toPred(e.to);return!p||mates.some(c=>c&&hk(c)!==hk(cand)&&p(c))});
   return{ok,need:[...new Set(L.map(e=>e.to))].join(' / ')}}
+
+// picker card = select button + small "i" button that toggles the support-effect panel under it
+let pkInfo=null;
+const srcTag={t1:'Passive T1',t2:'Passive T2',art:'Artifact',uni:'ชุด'};
+function supInfo(c){const fx=fxList(c),L=SKL(c,'sup').lines.filter(l=>(l.eff||l.to)&&!(fx.length&&l.src==='art'));
+  const rows=L.map(l=>`<div class="aline"><b>${esc(srcTag[l.src]||l.src||'Support')}</b><div><div class="mut">Applies to: ${esc(l.to||'ยังไม่ระบุ')}</div><div>${esc(l.eff||'')}</div></div></div>`).join('')+(fx.length?artBlocks(c):'');
+  return`<div class="pinfo-box"><b>${esc(label(c))} · เอฟเฟกต์ซัพพอร์ต</b>${rows||'<p class="mut" style="margin:4px 0 0">ยังไม่มีข้อมูลเอฟเฟกต์ซัพพอร์ต</p>'}</div>`}
+const pw=(c,btn)=>`<div class="pcw">${btn}<button class="pi${pkInfo===c.id?' on':''}" data-pinfo="${c.id}" aria-label="ดูเอฟเฟกต์ซัพพอร์ต">i</button></div>`+(pkInfo===c.id?supInfo(c):'');
 function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').value,[i,m,kS]=target.split('.'),cond=S.rounds[i][m].c,fo=$('pkFit').checked;
   $('pkT').textContent=`รอบ ${+i+1} ${S.rounds[i].abi?'ABI':m==='e'?'Extreme':'Legend'}${condTxt(cond)?' · '+condTxt(cond):''}`;
   const used=new Set();['e','l'].forEach(mm=>S.rounds[i][mm].s.forEach((id,kk)=>{const c=ch(id);if(c&&target!==`${i}.${mm}.${kk}`)used.add(hk(c))}));
@@ -1000,13 +1013,13 @@ function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').va
   const mates=S.rounds[i][m].s.map((id,kk)=>String(kk)===kS?null:ch(id)).filter(Boolean),hid=[];
   if(pkHero&&G.has(pkHero)){const g=G.get(pkHero),d=g.find(x=>x.def)||g[0],u=used.has(pkHero);
     $('pkG').innerHTML=`<button class="back" data-back="1">← กลับไปเลือกตัวละคร</button><p class="mut" style="grid-column:1/-1;margin:0">${esc(d.name)} · เลือกชุด${u?' (ตัวนี้ใช้แล้ววันนี้)':''}</p>`+
-      g.map(c=>{const bad=u||c.notOwned||(fo&&!fits(c,cond));return`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`}).join('');return}
+      g.map(c=>{const bad=u||c.notOwned||(fo&&!fits(c,cond));return pw(c,`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`)}).join('');return}
   pkHero=null;
   const out=[],miss=[];for(const[k,g]of G){const d=g.find(x=>x.def)||g[0];
-    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fits(x,cond));if(nofit&&!q)continue;if(nofit){miss.push(`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(whyNot(d,cond))}</span></button>`);continue}
+    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fits(x,cond));if(nofit&&!q)continue;if(nofit){miss.push(pw(d,`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(whyNot(d,cond))}</span></button>`));continue}
     const el=afElig(d,mates),warnS=!el.ok&&mates.length>=2;
     const u=used.has(k),n=g.length;
-    out.push(`<button ${n>1&&!u?`data-ph="${esc(k)}"`:`data-pc="${d.id}"`}${u?' disabled class="used"':''}>${av(d)}<span>${esc(n>1?d.name:label(d))}</span>${strip(d)}${u?'<span class="mut">ใช้แล้ววันนี้</span>':n>1?`<span class="mut">${n} ชุด ›</span>`:''}${warnS?`<span class="why" style="color:var(--bad);font-size:11px;white-space:normal">Support ไม่มีเป้าหมาย (${esc(el.need)})</span>`:''}</button>`)}
+    out.push(pw(d,`<button ${n>1&&!u?`data-ph="${esc(k)}"`:`data-pc="${d.id}"`}${u?' disabled class="used"':''}>${av(d)}<span>${esc(n>1?d.name:label(d))}</span>${strip(d)}${u?'<span class="mut">ใช้แล้ววันนี้</span>':n>1?`<span class="mut">${n} ชุด ›</span>`:''}${warnS?`<span class="why" style="color:var(--bad);font-size:11px;white-space:normal">Support ไม่มีเป้าหมาย (${esc(el.need)})</span>`:''}</button>`))}
   $('pkG').innerHTML=(out.join('')||'<p class="mut" style="grid-column:1/-1">ไม่พบตัวที่เข้าเงื่อนไข ลองเอาติ๊ก “เฉพาะที่เข้าเงื่อนไข” ออก หรือใส่ข้อมูลตัวละครในแท็บตัวละคร</p>')+(hid.length?`<p class="mut" style="grid-column:1/-1;margin:6px 0 0;font-size:12px">ซ่อน ${hid.length} ตัวที่เอฟเฟกต์ Support ไม่มีเป้าหมายในทีมนี้: ${esc(hid.slice(0,6).join(', '))}${hid.length>6?'…':''}</p>`:'')+(miss.length?`<p class="mut" style="grid-column:1/-1;margin:8px 0 0">ชื่อตรงแต่ไม่เข้าเงื่อนไขรอบนี้ (กดเลือกได้ แต่จะถูกแจ้งว่าผิดเงื่อนไข):</p>`+miss.join(''):'')}
 
 // lock background scroll while any overlay is open (iOS scrolls the page behind otherwise)
@@ -1018,7 +1031,7 @@ function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').va
     else if(!open&&locked){document.body.classList.remove('lock');document.body.style.top='';scrollTo(0,y);locked=false}};
   const mo=new MutationObserver(chk);ids.forEach(i=>{const e=$(i);if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});
 })();
-function closePick(){$('ovl').classList.add('hide');target=null;pkHero=null}
+function closePick(){pkInfo=null;$('ovl').classList.add('hide');target=null;pkHero=null}
 $('pkQ').addEventListener('input',()=>{pkHero=null;renderPick()});$('pkFit').addEventListener('change',renderPick);$('pkR').addEventListener('change',renderPick);$('pkX').onclick=closePick;
 $('pkNone').dataset.pc='';$('ovl').addEventListener('click',e=>{if(e.target.id==='ovl')closePick()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&target)closePick()});
