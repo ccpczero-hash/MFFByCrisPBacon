@@ -129,6 +129,11 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .ldbtn{min-height:34px;font-size:13px}.ldbtn.on{background:linear-gradient(#26b4ff,#0a86f0);color:#fff}
 .ldbox{display:grid;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--acc);border-radius:10px;background:var(--deep);font-size:13px}
 .free{color:var(--ok);font-weight:700;letter-spacing:.5px}
+.ctped{display:grid;gap:10px;margin:0 0 14px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--deep)}.ctped h4{margin:4px 0;font-size:14px}
+.cy{border-left:4px solid #ffb300;padding-left:10px}.cy h4,.ty{color:#ffc93c}.co{border-left:4px solid #ff7a1a;padding-left:10px}.co h4,.to{color:#ff9a4d}
+.optrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.optrow input{flex:1 1 90px;min-width:0}.optrow input[data-oyn],.optrow input[data-oon]{flex:2 1 180px}.optrow select{flex:1 1 160px;width:auto}
+.rkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.rk{margin:0;padding-left:22px;display:grid;gap:4px}.rk li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rk li span:first-child{flex:1 1 auto}.rk button{min-height:30px;padding:0 10px}
+.pcl{color:#ffc93c;font-size:11px}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -191,7 +196,7 @@ button:hover{filter:brightness(1.12)}
 <section class="band hide" id="v-ctp">
   <h2>C.T.P. ที่มี</h2>
   <p class="mut">ใส่จำนวนชิ้นที่มีจริง รายชื่อเริ่มต้นแก้ไขได้ตามบัญชีของคุณ</p>
-  <div class="card" style="max-width:560px">
+  <div class="card" style="max-width:860px">
     <div id="ctplist"></div>
     <div class="row" style="margin-top:12px"><button class="pri" id="ctpOpen" aria-expanded="false">+ เพิ่ม C.T.P.</button></div>
     <div id="ctpPick" class="hide cpick"></div>
@@ -381,7 +386,7 @@ function ctpOpts(sel,none='— ไม่ใส่ —'){return`<option value="">
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
   $('todayTitle').textContent=`วันนี้ · รอบ ${i+1} / ${N}`;
-  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<b>${esc(label(c))}</b>`:''}${c?strip(c):''}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+esc(p.name):'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
+  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<b>${esc(label(c))}</b>`:''}${c?strip(c):''}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+esc(p.name)+(c.ctpPc?'<br><small class="pcl">'+esc(pcLabel(p,c.ctpPc))+'</small>':''):'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
   $('today').innerHTML=(r.abi?team('e','ABI (Infinite Challenge) · ทีมเดียว'):team('e','Extreme')+team('l','Legend'))+(msgs.length?`<div class="card" style="grid-column:1/-1;border-color:var(--bad)"><ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
 }
 function renderRounds(){
@@ -515,7 +520,7 @@ function eqBox(c){const e=EQ(c),id=c.id,p1=ct(c.ctp),p2=c.slot2&&ct(c.ctp2);
   <div class="eqc">${isoBox(c)}</div>
   <div class="eqc"><h4>Artifact</h4>${(()=>{const own=ARTS[c.name],k=e.art.kind||(own?'own':'');const opts=[...(own||ARTN[c.name]?[['own',ARTN[c.name]||('ของ '+c.name)]]:[]),['LV.1 Artifact','LV.1'],['LV.2 Artifact','LV.2'],['LV.3 Artifact','LV.3']];const img=k==='own'?own:ARTS[k];const an=k==='own'?ARTN[c.name]:k;
     return`<div class="row" style="gap:10px;align-items:center">${img?`<img src="${img}" alt="" style="width:96px;height:96px;border-radius:8px">`:'<span class="mut" style="width:96px">ยังไม่เลือก</span>'}<div style="flex:1;display:grid;gap:6px">${an?`<b>${esc(an)}</b>`:''}<div class="seg">${opts.map(([v,t])=>`<button class="${k===v?'on':''}" aria-pressed="${k===v}" data-eqs="${id}|art.kind|${v}">${esc(t)}</button>`).join('')}</div></div></div>${own?'':'<span class="mut">ตัวนี้ไม่มี Artifact เฉพาะตัวในเกม</span>'}`})()}${seg(id,'art.star',[[0,'—'],[3,'3★'],[4,'4★'],[5,'5★'],[6,'6★']],e.art.star||0)}${artFx(c,e)}<div class="row"><label class="chk"><input type="checkbox" data-eqc="${id}|art.line"${e.art.line?' checked':''}> ตรงสาย</label><label class="chk"><input type="checkbox" data-eqc="${id}|art.opt"${e.art.opt?' checked':''}> ตรงออฟชั่น</label></div></div>
-  <div class="eqc"><h4>Custom Gear (C.T.P.)</h4><div>${p1?ctpIcon(p1.name,34)+esc(p1.name):'<span class="mut">ยังไม่ใส่</span>'} <span class="mut">PVE</span></div>${c.slot2?`<div>${p2?ctpIcon(p2.name,34)+esc(p2.name):'<span class="mut">ยังไม่ใส่</span>'} <span class="mut">PVP</span></div>`:'<span class="mut">ช่อง PVP ยังล็อก</span>'}<span class="mut">เลือกได้ในส่วน C.T.P. ด้านบน</span></div>
+  <div class="eqc"><h4>Custom Gear (C.T.P.)</h4><div>${p1?ctpIcon(p1.name,34)+esc(p1.name):'<span class="mut">ยังไม่ใส่</span>'} <span class="mut">PVE</span>${p1&&c.ctpPc?'<div class="pcl">'+esc(pcLabel(p1,c.ctpPc))+'</div>':''}</div>${c.slot2?`<div>${p2?ctpIcon(p2.name,34)+esc(p2.name):'<span class="mut">ยังไม่ใส่</span>'} <span class="mut">PVP</span></div>`:'<span class="mut">ช่อง PVP ยังล็อก</span>'}<span class="mut">เลือกได้ในส่วน C.T.P. ด้านบน</span></div>
   </div>`}
 const ADD_={3:.2,4:.3,5:.4,6:.5};
 const newItem=()=>({t:'',b:{},a:{...ADD_},cap:200});
@@ -862,12 +867,48 @@ function isoBox(c){const e=EQ(c),id=c.id,o=isoData(e),cost=['',100,200],i=isoTab
   return tabs+`<div class="slotc">${head}<div style="font-weight:700">${tg?`<i class="itag" style="background:${ISOTAG[tg][1]}">${ISOTAG[tg][0]}</i> `:''}${esc(sl.set)} <span style="color:${st==='r'?'#ff3b4e':'#e0a800'};font-size:13px">${st?'★★★★★★':''}</span></div>
     ${cur&&ISOGEM[cur[0]]?`<div class="igem">${[...ISOGEM[cur[0]]].map(g=>{const k=(st==='r'?'r_':'y_')+g;return ISOIMG[k]?`<img src="${ISOIMG[k]}" alt=""${'op'.includes(g)?' title="รูปชั่วคราว"':''}>`:'<i></i>'}).join('')}</div>`:''}
     ${cur?`<div class="isod">${cur[2].map(x=>`<span>${x}</span>`).join('')}<b>${esc(halfProc(cur[3],st))}</b></div>`:''}</div>`}
+
+// ---- C.T.P. options: yellow (2 options x 3 tiers, pick one) + orange (3 or 6 tiers, pick one); user ranks both lists;
+// pieces of each C.T.P. are handed out by rank: the character fielded on the most days gets the best piece.
+let ctpEd=null;
+function OPT(p){const o=p.opt||(p.opt={});o.y=o.y||[{n:'',t:['','','']},{n:'',t:['','','']}];o.o=o.o||{n:'',k:3,t:['','','']};
+  if(o.o.t.length!==o.o.k){o.o.t=Array.from({length:o.o.k},(_,i)=>o.o.t[i]||'')}
+  const yid=[];o.y.forEach((y,a)=>y.t.forEach((_,b)=>yid.push(a+'.'+b)));
+  if(!o.yr||o.yr.length!==yid.length||!yid.every(x=>o.yr.includes(x)))o.yr=[2,1,0].flatMap(b=>[0,1].map(a=>a+'.'+b));
+  const oid=o.o.t.map((_,i)=>String(i));if(!o.or||o.or.length!==oid.length||!oid.every(x=>o.or.includes(x)))o.or=oid.slice().reverse();
+  o.pc=o.pc||[];while(o.pc.length<p.count)o.pc.push({id:uid(),y:'',o:''});if(o.pc.length>p.count)o.pc.length=p.count;
+  o.mode=o.mode||'sum';return o}
+const yName=(o,id)=>{if(id==='')return'—';const[a,b]=id.split('.');const y=o.y[a];return`${y.n||('แสด '+(+a+1))} ขั้น ${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
+const oName=(o,id)=>{if(id==='')return'—';return`${o.o.n||'ส้ม'} ขั้น ${+id+1}${o.o.t[id]?' ('+o.o.t[id]+')':''}`};
+function pcScore(o,pc){const yr=pc.y===''?o.yr.length:o.yr.indexOf(pc.y),or=pc.o===''?o.or.length:o.or.indexOf(pc.o),ny=o.yr.length,no=o.or.length;
+  return o.mode==='y'?yr*100+or:o.mode==='o'?or*100+yr:yr/ny+or/no}
+function pcSorted(p){const o=OPT(p);return o.pc.slice().sort((a,b)=>pcScore(o,a)-pcScore(o,b))}
+const pcLabel=(p,id)=>{if(!p||!p.opt||!id)return'';const o=p.opt,pc=o.pc.find(x=>x.id===id);if(!pc)return'';const r=pcSorted(p).indexOf(pc)+1;return`ชิ้นอันดับ ${r}: ${yName(o,pc.y)} · ${oName(o,pc.o)}`};
+function assignPieces(){const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>days[k]=(days[k]||0)+1));
+  S.ctps.forEach(p=>{if(!p.opt)return;const sorted=pcSorted(p),grp={};
+    S.chars.forEach(c=>{if(c.ctp===p.id)(grp[hk(c)]=grp[hk(c)]||[]).push(c)});
+    Object.keys(grp).sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach((k,i)=>{const pc=sorted[i];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
+  S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null})}
+function ctpEditor(p){const o=OPT(p),id=p.id;
+  const rank=(list,nm,kind)=>`<ol class="rk">${list.map((x,i)=>`<li><span>${esc(nm(o,x))}</span><button class="sm" data-rk="${id}|${kind}|${i}|-1"${i?'':' disabled'} aria-label="เลื่อนขึ้น">▲</button><button class="sm" data-rk="${id}|${kind}|${i}|1"${i<list.length-1?'':' disabled'} aria-label="เลื่อนลง">▼</button></li>`).join('')}</ol>`;
+  const yOpts=sel=>`<option value="">— แสด —</option>`+o.yr.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(yName(o,x))}</option>`).join('');
+  const oOpts=sel=>`<option value="">— ส้ม —</option>`+o.or.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(oName(o,x))}</option>`).join('');
+  return`<div class="ctped">
+  <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4>${o.y.map((y,a)=>`<div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
+  <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div></div>
+  <div class="rkg"><div><h4 class="ty">อันดับสีแสด (บน = ดีที่สุด)</h4>${rank(o.yr,yName,'y')}</div><div><h4 class="to">อันดับสีส้ม (บน = ดีที่สุด)</h4>${rank(o.or,oName,'o')}</div></div>
+  <label class="mut">จัดอันดับชิ้นโดย <select data-omode="${id}" style="width:auto">${[['sum','ดูทั้งสองส่วนรวมกัน'],['y','สีแสดก่อน แล้วค่อยสีส้ม'],['o','สีส้มก่อน แล้วค่อยสีแสด']].map(([k,t])=>`<option value="${k}"${o.mode===k?' selected':''}>${t}</option>`).join('')}</select></label>
+  <h4>ชิ้นที่มี (${p.count} ชิ้น) · ใส่ว่าแต่ละชิ้นได้ออฟชั่นอะไร</h4>
+  ${o.pc.map((pc,i)=>`<div class="optrow"><span class="mut">ชิ้น ${i+1}</span><select data-opy="${id}|${i}">${yOpts(pc.y)}</select><select data-opo="${id}|${i}">${oOpts(pc.o)}</select></div>`).join('')||'<p class="mut">ใส่จำนวนชิ้นก่อน</p>'}
+  <h4>ผู้ได้รับ (เรียงตามจำนวนวันที่ลง)</h4>${(()=>{const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>days[k]=(days[k]||0)+1));const seen=new Set();const L=S.chars.filter(c=>c.ctp===p.id&&!seen.has(hk(c))&&seen.add(hk(c))).sort((a,b)=>(days[hk(b)]||0)-(days[hk(a)]||0));
+    return L.length?'<ol class="rk">'+L.map(c=>`<li><span>${esc(c.name)} · ลง ${days[hk(c)]||0} วัน</span><span class="mut">${esc(pcLabel(p,c.ctpPc)||'ไม่มีชิ้นเหลือ')}</span></li>`).join('')+'</ol>':'<p class="mut">ยังไม่มีตัวละครใส่ C.T.P. นี้ (กด “จัด C.T.P. อัตโนมัติ” หรือเลือกในหน้าตัวละคร)</p>'})()}
+  </div>`}
 function renderCtp(){
   renderCtpPick();
-  $('ctplist').innerHTML=S.ctps.map(p=>`<div class="cl4">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}<input type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm" data-cdel="${p.id}">ลบ</button></div>`).join('');
+  $('ctplist').innerHTML=S.ctps.map(p=>`<div class="cl4">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}<input type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm" data-cdel="${p.id}">ลบ</button></div><div class="row" style="margin:4px 0 10px 96px"><button class="sm${ctpEd===p.id?' on ldbtn':''}" data-ced="${p.id}">${ctpEd===p.id?'ปิดออฟชั่น':'ออฟชั่น / อันดับชิ้น'}</button>${p.opt?`<span class="mut" style="font-size:12px">${p.opt.pc.filter(x=>x.y!==''||x.o!=='').length}/${p.count} ชิ้นใส่ออฟชั่นแล้ว</span>`:''}</div>${ctpEd===p.id?ctpEditor(p):''}`).join('');
 }
 function renderAll(){if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
-function upd(){save();renderAll()}
+function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
 
 // tabs
 function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','chars','ctp','uru','data'].includes(v)?v:'plan';for(const s of['plan','chars','ctp','uru','data'])$('v-'+s).classList.toggle('hide',s!==ok);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok))}
@@ -902,6 +943,14 @@ document.addEventListener('change',e=>{
   if(d.cn){ct(d.cn).name=t.value||'C.T.P.';return upd()}
   if(d.uc){UINV()[d.uc]=Math.max(0,+t.value||0);return upd()}
   if(d.cc){ct(d.cc).count=Math.max(0,+t.value||0);return upd()}
+  if(d.oyn){const[id,a]=d.oyn.split('|');OPT(ct(id)).y[a].n=t.value.trim();return upd()}
+  if(d.oyt){const[id,a,b]=d.oyt.split('|');OPT(ct(id)).y[a].t[b]=t.value.trim();return upd()}
+  if(d.oon){OPT(ct(d.oon)).o.n=t.value.trim();return upd()}
+  if(d.oot){const[id,i]=d.oot.split('|');OPT(ct(id)).o.t[i]=t.value.trim();return upd()}
+  if(d.ook){const o=OPT(ct(d.ook));o.o.k=+t.value;o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
+  if(d.omode){OPT(ct(d.omode)).mode=t.value;return upd()}
+  if(d.opy){const[id,i]=d.opy.split('|');OPT(ct(id)).pc[i].y=t.value;return upd()}
+  if(d.opo){const[id,i]=d.opo.split('|');OPT(ct(id)).pc[i].o=t.value;return upd()}
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -951,6 +1000,8 @@ document.addEventListener('click',e=>{
   if(d.ctab!==undefined){ctpTab=d.ctab;renderCtpPick();return}
   if(d.cadd){const nm=ctpTab+'C.T.P. of '+d.cadd,o=S.ctps.find(p=>p.name.trim().toLowerCase()===nm.toLowerCase());if(o)o.count++;else S.ctps.push({id:uid(),name:nm,count:1});upd();toast('เพิ่ม '+nm+' แล้ว');return}
   if(b.id==='ctpOpen'){ctpOpenP=!ctpOpenP;renderCtpPick();return}
+  if(d.ced){ctpEd=ctpEd===d.ced?null:d.ced;if(ctpEd)OPT(ct(ctpEd));renderCtp();return}
+  if(d.rk){const[id,k,i,dir]=d.rk.split('|'),o=OPT(ct(id)),L=k==='y'?o.yr:o.or,a=+i,b=a+(+dir);if(b<0||b>=L.length)return;[L[a],L[b]]=[L[b],L[a]];return upd()}
   if(d.cdel){const id=d.cdel;S.ctps=S.ctps.filter(p=>p.id!==id);S.chars.forEach(c=>{if(c.ctp===id)c.ctp=null;c.prefs=c.prefs.map(x=>x===id?null:x)});upd()}
 });
 let pkHero=null,grouped=true;const open=new Set();let dSel=null;
