@@ -129,11 +129,14 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .ldbtn{min-height:34px;font-size:13px}.ldbtn.on{background:linear-gradient(#26b4ff,#0a86f0);color:#fff}
 .ldbox{display:grid;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--acc);border-radius:10px;background:var(--deep);font-size:13px}
 .free{color:var(--ok);font-weight:700;letter-spacing:.5px}
-.ctped{display:grid;gap:10px;margin:0 0 14px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--deep)}.ctped h4{margin:4px 0;font-size:14px}
+.ctped{display:grid;gap:10px;margin:10px 0 14px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--deep)}.ctped h4{margin:4px 0;font-size:14px}
 .cy{border-left:4px solid #ffb300;padding-left:10px}.cy h4,.ty{color:#ffc93c}.co{border-left:4px solid #ff7a1a;padding-left:10px}.co h4,.to{color:#ff9a4d}
 .optrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.optrow input{flex:1 1 90px;min-width:0}.optrow input[data-oyn],.optrow input[data-oon]{flex:2 1 180px}.optrow select{flex:1 1 160px;width:auto}
 .rkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.rk{margin:0;padding-left:22px;display:grid;gap:4px}.rk li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rk li span:first-child{flex:1 1 auto}.rk button{min-height:30px;padding:0 10px}
 .pcl{color:#ffc93c;font-size:11px}
+.cl5{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto;gap:6px 10px;align-items:center;margin-top:12px}
+.cl5 .cim{grid-row:1/3;width:88px;height:88px;position:relative;overflow:hidden;border-radius:10px}.cl5 .cim>*{width:88px!important;height:88px!important;max-width:none}.cl5 .cn{width:100%}.cl5 .c2{display:grid;grid-template-columns:minmax(56px,90px) minmax(0,1fr) auto;gap:6px;align-items:center}
+.cl5 .c2 input{min-width:0}.cl5 .c2 button{min-height:40px;padding:0 10px;white-space:nowrap}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -905,7 +908,7 @@ function ctpEditor(p){const o=OPT(p),id=p.id;
   </div>`}
 function renderCtp(){
   renderCtpPick();
-  $('ctplist').innerHTML=S.ctps.map(p=>`<div class="cl4">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}<input type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm" data-cdel="${p.id}">ลบ</button></div><div class="row" style="margin:4px 0 10px 96px"><button class="sm${ctpEd===p.id?' on ldbtn':''}" data-ced="${p.id}">${ctpEd===p.id?'ปิดออฟชั่น':'ออฟชั่น / อันดับชิ้น'}</button>${p.opt?`<span class="mut" style="font-size:12px">${p.opt.pc.filter(x=>x.y!==''||x.o!=='').length}/${p.count} ชิ้นใส่ออฟชั่นแล้ว</span>`:''}</div>${ctpEd===p.id?ctpEditor(p):''}`).join('');
+  $('ctplist').innerHTML=S.ctps.map(p=>{const done=p.opt?p.opt.pc.filter(x=>x.y!==''||x.o!=='').length:0;return`<div class="cl5"><div class="cim">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}</div><input class="cn" type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><div class="c2"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm${ctpEd===p.id?' on ldbtn':''}" data-ced="${p.id}">${ctpEd===p.id?'ปิดออฟชั่น':'ออฟชั่น'} <small>(${done}/${p.count})</small></button><button class="sm" data-cdel="${p.id}">ลบ</button></div></div>${ctpEd===p.id?ctpEditor(p):''}`}).join('');
 }
 function renderAll(){if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
 function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
