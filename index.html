@@ -124,6 +124,11 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pg .pcw>button.pi{position:absolute;top:3px;right:3px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font:700 14px/1 Georgia,serif;font-style:italic;background:#0d2a55;border:1px solid var(--acc);color:#cfe6ff;z-index:1}
 .pg .pcw>button.pi.on{background:var(--acc);color:#fff}
 .pinfo-box{grid-column:1/-1;display:grid;gap:6px;padding:10px;border:1px solid var(--acc);border-radius:10px;background:var(--deep);font-size:13px;text-align:start}
+.fmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.fmsel{width:auto;flex:1 1 180px;min-height:36px;font-size:13px}
+.fmtag{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--chip);border:1px solid var(--line);color:#cfe6ff}
+.ldbtn{min-height:34px;font-size:13px}.ldbtn.on{background:linear-gradient(#26b4ff,#0a86f0);color:#fff}
+.ldbox{display:grid;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--acc);border-radius:10px;background:var(--deep);font-size:13px}
+.free{color:var(--ok);font-weight:700;letter-spacing:.5px}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -224,6 +229,19 @@ button:hover{filter:brightness(1.12)}
 const K='mff-ab-planner-v1',N=28,$=id=>document.getElementById(id);
 const ROLE={leader:'ลีดเดอร์',support:'ซัพพอร์ต',dps:'ดาเมจหลัก'};
 const SLOTR=['Support/DPS','Leader','Support/DPS'];
+// team formations: label per slot (slot 2 = in-game leader position)
+const FM={
+  d2l:{t:'DPS 2 · ซัพ 1 (DPS เป็นลีด)',r:['DPS','DPS · ลีด','ซัพ']},
+  d2s:{t:'DPS 2 · ซัพ 1 (ซัพเป็นลีด)',r:['DPS','ซัพ · ลีด','DPS']},
+  d1l:{t:'DPS 1 · ลีด 1 · ซัพ 1',r:['DPS','ลีด','ซัพ']},
+  dl2:{t:'DPS เป็นลีด · ซัพ 2',r:['ซัพ','DPS · ลีด','ซัพ']}};
+const slotR=(t,k)=>t.fm&&FM[t.fm]?FM[t.fm].r[k]:SLOTR[k];
+const fmSel=(i,m,t)=>`<select class="fmsel" data-fm="${i}.${m}" aria-label="รูปแบบทีม"><option value="">รูปแบบทีม…</option>${Object.entries(FM).map(([k,f])=>`<option value="${k}"${t.fm===k?' selected':''}>${f.t}</option>`).join('')}</select>`;
+const ldOpen=new Set();
+function ldBox(i,m,t){const c=ch(t.s[1]);if(!ldOpen.has(i+'.'+m))return'';if(!c)return'<div class="ldbox mut">ยังไม่มีตัวในตำแหน่งลีดเดอร์</div>';
+  const L=SKL(c,'lead').lines.filter(l=>l.eff||l.to);
+  return`<div class="ldbox"><b>${esc(label(c))} · สกิลลีดเดอร์</b>${L.length?L.map(l=>`<div class="aline"><b>Leader</b><div><div class="mut">Applies to: ${esc(l.to||'ยังไม่ระบุ')}</div><div>${esc(l.eff||'')}</div></div></div>`).join(''):'<p class="mut" style="margin:0">ยังไม่มีข้อมูลสกิลลีดเดอร์</p>'}</div>`}
+const ldBtn=(i,m,t)=>`<button class="sm ldbtn${ldOpen.has(i+'.'+m)?' on':''}" data-ldv="${i}.${m}"${t.s[1]?'':' disabled'}>${ldOpen.has(i+'.'+m)?'ซ่อน':'ดู'}สกิลลีดเดอร์</button>`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let CTPIMG={},ARTS={},URUIMG={};
@@ -363,14 +381,14 @@ function ctpOpts(sel,none='— ไม่ใส่ —'){return`<option value="">
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
   $('todayTitle').textContent=`วันนี้ · รอบ ${i+1} / ${N}`;
-  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${esc(condTxt(r[m].c)||r[m].n)||'<span class="mut">ยังไม่ใส่เงื่อนไข</span>'}</h3><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${SLOTR[k]?`<span class="r">${SLOTR[k]}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<b>${esc(label(c))}</b>`:''}${c?strip(c):''}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+esc(p.name):'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div></div>`;
+  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<b>${esc(label(c))}</b>`:''}${c?strip(c):''}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+esc(p.name):'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
   $('today').innerHTML=(r.abi?team('e','ABI (Infinite Challenge) · ทีมเดียว'):team('e','Extreme')+team('l','Legend'))+(msgs.length?`<div class="card" style="grid-column:1/-1;border-color:var(--bad)"><ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
 }
 function renderRounds(){
   const t=todayIdx(),only=$('onlyBad').checked;let html='';
   for(let i=0;i<N;i++){
     const r=S.rounds[i],{bad,msgs}=check(i);if(only&&!msgs.length)continue;
-    const mode=(m,lab)=>`<div class="md"><span class="tag ${m}">${lab}</span><button class="sm cbtn${condTxt(r[m].c)?' set':''}" data-cond="${i}.${m}">${condIcons(r[m].c)}${esc(condTxt(r[m].c))||'+ ตั้งเงื่อนไข'}</button></div><input class="note" type="text" data-note="${i}.${m}" value="${esc(r[m].n)}" placeholder="โน้ต (ไม่บังคับ)"><div class="ms">${r[m].s.map((id,k)=>{const c=ch(id);return`<button class="pick${bad.has(m+k)?' bad':''}" data-slot="${i}.${m}.${k}" aria-label="รอบ ${i+1} ${lab} ช่อง ${k+1}">${SLOTR[k]?`<small class="ldr">${SLOTR[k]}</small>`:''}${c?av(c,1):'<div class="av s"></div>'}<span>${c?esc(label(c)):''}</span></button>`}).join('')}</div>`;
+    const mode=(m,lab)=>`<div class="md"><span class="tag ${m}">${lab}</span><button class="sm cbtn${condTxt(r[m].c)?' set':''}" data-cond="${i}.${m}">${condIcons(r[m].c)}${esc(condTxt(r[m].c))||'<span class="free">Free</span> <span class="mut" style="font-size:12px">(แตะเพื่อตั้งเงื่อนไข)</span>'}</button></div><input class="note" type="text" data-note="${i}.${m}" value="${esc(r[m].n)}" placeholder="โน้ต (ไม่บังคับ)"><div class="fmrow">${fmSel(i,m,r[m])}${ldBtn(i,m,r[m])}</div><div class="ms">${r[m].s.map((id,k)=>{const c=ch(id);return`<button class="pick${bad.has(m+k)?' bad':''}" data-slot="${i}.${m}.${k}" aria-label="รอบ ${i+1} ${lab} ช่อง ${k+1}">${slotR(r[m],k)?`<small class="ldr">${slotR(r[m],k)}</small>`:''}${c?av(c,1):'<div class="av s"></div>'}<span>${c?esc(label(c)):''}</span></button>`}).join('')}</div>${ldBox(i,m,r[m])}`;
     html+=`<article class="rd${i===t?' now':''}${msgs.length?' has-bad':''}"><header><span>รอบ ${i+1}${i===t?' · วันนี้':''}</span><span class="mut" style="font-weight:400">${msgs.length?'<b style="color:var(--bad)">ชน '+msgs.length+'</b>':'<span style="color:var(--ok)">ไม่ชน</span>'}</span></header>${r.abi?mode('e','ABI'):mode('e','Extreme')+mode('l','Legend')}${msgs.length?`<ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>`;
   }
   $('rounds').innerHTML=html||'<p class="mut">ไม่มีรอบที่ชนกัน</p>';
@@ -865,6 +883,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.afx){const[id,i,j,k]=d.afx.split('|'),en=fxOwn(ch(id))[+i],v=t.value.trim();if(j==='-'){if(k==='note')en.note=v;else{en.to=v;sib(ch(id)).forEach(syncSup)}}else{const f=en.items[+j];if(k==='t')f.t=v;else if(k==='cap')f.cap=v===''?'':+v;else{const o=k[0],n=k.slice(1);f[o]=f[o]||{};if(v==='')delete f[o][n];else f[o][n]=+v}}return upd()}
   if(d.note){const[i,m]=d.note.split('.');S.rounds[i][m].n=t.value;return upd()}
+  if(d.fm!==undefined&&t.tagName==='SELECT'){const[i,m]=d.fm.split('.');S.rounds[i][m].fm=t.value||undefined;return upd()}
   if(d.sel){t.checked?sel.add(d.sel):sel.delete(d.sel);t.closest('.ch').classList.toggle('picked',t.checked);$('selN').textContent=sel.size;return}
   if(d.abadd&&t.value){const c=ch(d.abadd);if(!AB_(c).includes(t.value))c.ab.push(t.value);return upd()}
   if(d.hname){const c=ch(d.hname),v=t.value.trim();if(!v)return upd();const g=unnamed(c)?[c]:sib(c);const o=S.chars.find(x=>!g.includes(x)&&!unnamed(x)&&x.name.trim().toLowerCase()===v.toLowerCase());g.forEach(x=>x.name=v);if(o){g.forEach(x=>{x.ctp=o.ctp;x.prefs=o.prefs.slice();x.lock=o.lock;x.def=false})}return upd()}
@@ -900,7 +919,8 @@ document.addEventListener('click',e=>{
   if(d.def){setDef(ch(d.def));upd();toast('ตั้งชุดหลักแล้ว')}
   if(d.cond){ctarget=d.cond;$('covl').classList.remove('hide');renderCond()}
   if(d.cv){const[i,m]=ctarget.split('.'),[k,v]=d.cv.split('.'),r=S.rounds[i][m],c=r.c||(r.c={}),a=c[k]||(c[k]=[]);const x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);save();renderCond()}
-  if(d.slot){target=d.slot;$('pkQ').value='';$('ovl').classList.remove('hide');renderPick();$('pkQ').focus()}
+  if(d.ldv){ldOpen.has(d.ldv)?ldOpen.delete(d.ldv):ldOpen.add(d.ldv);renderAll();return}
+  if(d.slot){target=d.slot;{const[a,b,k]=d.slot.split('.'),rl=slotR(S.rounds[a][b],+k)||'';$('pkR').value=rl==='DPS'?'dps':rl==='ซัพ'?'support':''}$('pkQ').value='';$('ovl').classList.remove('hide');renderPick();$('pkQ').focus()}
   if(d.pinfo){pkInfo=pkInfo===d.pinfo?null:d.pinfo;renderPick();return}
   if(d.ph){pkHero=d.ph;renderPick();$('pkG').scrollTop=0;return}
   if(d.back){pkHero=null;renderPick();return}
@@ -1006,17 +1026,30 @@ function supInfo(c){const fx=fxList(c),L=SKL(c,'sup').lines.filter(l=>(l.eff||l.
   const rows=L.map(l=>`<div class="aline"><b>${esc(srcTag[l.src]||l.src||'Support')}</b><div><div class="mut">Applies to: ${esc(l.to||'ยังไม่ระบุ')}</div><div>${esc(l.eff||'')}</div></div></div>`).join('')+(fx.length?artBlocks(c):'');
   return`<div class="pinfo-box"><b>${esc(label(c))} · เอฟเฟกต์ซัพพอร์ต</b>${rows||'<p class="mut" style="margin:4px 0 0">ยังไม่มีข้อมูลเอฟเฟกต์ซัพพอร์ต</p>'}</div>`}
 const pw=(c,btn)=>`<div class="pcw">${btn}<button class="pi${pkInfo===c.id?' on':''}" data-pinfo="${c.id}" aria-label="ดูเอฟเฟกต์ซัพพอร์ต">i</button></div>`+(pkInfo===c.id?supInfo(c):'');
+
+// PvE leader rule (leader slot = index 1): leader must raise attack (Physical/Energy/All/Basic Attacks) or element damage.
+// Exception: if Hulk is in the team as a damage dealer, HP leaders are allowed too.
+const LD_ATK=/(physical|energy|all) attack|basic attacks|increases? (all )?attack\b/i,
+  LD_EL=/(element|flame|fire|cold|ice|lightning|electric|poison|mind|radiation|light|dark|darkness|chaos) (element )?damage|damage to all element/i,
+  LD_HP=/(increase of|increases?) (max )?hp\b|\bmax hp by|\bhp by\b/i;
+function leadKind(c){const k={atk:0,el:0,hp:0,known:0};SKL(c,'lead').lines.forEach(l=>{String(l.eff||'').split(/ · |, and |, /).forEach(p=>{if(!p.trim())return;k.known=1;
+  if(LD_ATK.test(p)&&!/defen[sc]e|resist|decrease/i.test(p))k.atk=1;
+  if(LD_EL.test(p)&&!/resist|immun|received|decrease/i.test(p))k.el=1;
+  if(LD_HP.test(p)&&!/recover|shield/i.test(p))k.hp=1})});return k}
+const hulkIn=mates=>mates.some(c=>c&&c.name==='Hulk');
+function leadOK(c,mates){const k=leadKind(c);return k.atk||k.el||(hulkIn(mates)&&k.hp)}
+function leadWhy(c,mates){const k=leadKind(c);return !k.known?'ยังไม่มีข้อมูลลีดเดอร์':k.hp?'ลีดเดอร์เพิ่ม HP (ใช้ได้เมื่อมี Hulk ในทีม)':'ลีดเดอร์ไม่เพิ่มพลังโจมตี/ธาตุ'}
 function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').value,[i,m,kS]=target.split('.'),cond=S.rounds[i][m].c,fo=$('pkFit').checked;
-  $('pkT').textContent=`รอบ ${+i+1} ${S.rounds[i].abi?'ABI':m==='e'?'Extreme':'Legend'}${condTxt(cond)?' · '+condTxt(cond):''}`;
+  $('pkT').textContent=`รอบ ${+i+1} ${S.rounds[i].abi?'ABI':m==='e'?'Extreme':'Legend'}${condTxt(cond)?' · '+condTxt(cond):' · Free'}${kS==='1'?' · ลีดเดอร์ (เพิ่มพลังโจมตี/ธาตุ)':''}`;
   const used=new Set();['e','l'].forEach(mm=>S.rounds[i][mm].s.forEach((id,kk)=>{const c=ch(id);if(c&&target!==`${i}.${mm}.${kk}`)used.add(hk(c))}));
   const G=groupsMap();
-  const mates=S.rounds[i][m].s.map((id,kk)=>String(kk)===kS?null:ch(id)).filter(Boolean),hid=[];
+  const mates=S.rounds[i][m].s.map((id,kk)=>String(kk)===kS?null:ch(id)).filter(Boolean),hid=[],isL=kS==='1',okL=c=>!isL||leadOK(c,mates),fitX=c=>fits(c,cond)&&okL(c);
   if(pkHero&&G.has(pkHero)){const g=G.get(pkHero),d=g.find(x=>x.def)||g[0],u=used.has(pkHero);
     $('pkG').innerHTML=`<button class="back" data-back="1">← กลับไปเลือกตัวละคร</button><p class="mut" style="grid-column:1/-1;margin:0">${esc(d.name)} · เลือกชุด${u?' (ตัวนี้ใช้แล้ววันนี้)':''}</p>`+
-      g.map(c=>{const bad=u||c.notOwned||(fo&&!fits(c,cond));return pw(c,`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`)}).join('');return}
+      g.map(c=>{const bad=u||c.notOwned||(fo&&!fitX(c));return pw(c,`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`)}).join('');return}
   pkHero=null;
   const out=[],miss=[];for(const[k,g]of G){const d=g.find(x=>x.def)||g[0];
-    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fits(x,cond));if(nofit&&!q)continue;if(nofit){miss.push(pw(d,`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(whyNot(d,cond))}</span></button>`));continue}
+    if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fitX(x));if(nofit&&!q)continue;if(nofit){miss.push(pw(d,`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(fits(d,cond)?leadWhy(d,mates):whyNot(d,cond))}</span></button>`));continue}
     const el=afElig(d,mates),warnS=!el.ok&&mates.length>=2;
     const u=used.has(k),n=g.length;
     out.push(pw(d,`<button ${n>1&&!u?`data-ph="${esc(k)}"`:`data-pc="${d.id}"`}${u?' disabled class="used"':''}>${av(d)}<span>${esc(n>1?d.name:label(d))}</span>${strip(d)}${u?'<span class="mut">ใช้แล้ววันนี้</span>':n>1?`<span class="mut">${n} ชุด ›</span>`:''}${warnS?`<span class="why" style="color:var(--bad);font-size:11px;white-space:normal">Support ไม่มีเป้าหมาย (${esc(el.need)})</span>`:''}</button>`))}
