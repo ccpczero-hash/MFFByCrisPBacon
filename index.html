@@ -163,7 +163,7 @@ button:hover{filter:brightness(1.12)}
 <div class="top">
   <h1>Alliance Battle · ตัวจัดทีมและ C.T.P.</h1>
   <p>วางทีม Extreme และ Legend ครบ 28 รอบ แล้วเช็กว่า C.T.P. ชิ้นไหนชนกันในวันเดียวกัน</p>
-  <nav id="nav"><a href="#plan">ตาราง 28 รอบ</a><a href="#chars">ตัวละคร</a><a href="#ctp">C.T.P. ที่มี</a><a href="#uru">Uru ที่มี</a><a href="#data">สำรองข้อมูล</a></nav>
+  <nav id="nav"><a href="#dash">แดชบอร์ด</a><a href="#chars">ตัวละคร</a><a href="#plan">ตาราง 28 รอบ</a><a href="#ctp">C.T.P. ที่มี</a><a href="#uru">Uru ที่มี</a><a href="#data">สำรองข้อมูล</a></nav>
 </div>
 <main>
 <section class="band" id="v-plan">
@@ -186,6 +186,11 @@ button:hover{filter:brightness(1.12)}
   <div class="scroll"><table id="matrix"></table></div>
 </section>
 
+<section class="band hide" id="v-dash">
+  <h2>แดชบอร์ด</h2>
+  <div class="card" style="max-width:720px"><p class="mut" style="margin:0">หน้านี้เตรียมไว้สำหรับแดชบอร์ด รอกำหนดเนื้อหา</p></div>
+</section>
+
 <section class="band hide" id="v-chars">
   <div class="row" style="justify-content:space-between">
     <h2>ตัวละคร</h2>
@@ -196,6 +201,8 @@ button:hover{filter:brightness(1.12)}
   </div>
   <p class="mut">กดที่รูปตัวละครเพื่อเปิดหน้าข้อมูล (ยูนิฟอร์ม, C.T.P., อุปกรณ์) ข้อมูลพื้นฐาน เช่น ชื่อ ชุด Type Side Gender Species Instinct Ability และ Native Tier ถูกล็อกไว้ตามข้อมูลในเกม แก้ได้เฉพาะชุดหลัก บทบาท และ C.T.P. ตัวที่ยังไม่มีข้อมูลจะแสดงเป็น “ตัวที่ ...” จนกว่าจะเติมข้อมูลให้</p>
   <div class="row" style="margin-top:10px"><input type="text" id="search" placeholder="ค้นหาชื่อ…" style="max-width:280px"><select id="roleF" style="width:auto"><option value="">ทุกบทบาท</option><option value="leader">ลีดเดอร์</option><option value="support">ซัพพอร์ต</option><option value="dps">ดาเมจหลัก</option></select><select id="missF" style="width:auto"><option value="">ตัวละครที่มีข้อมูล</option><option value="miss">ข้อมูลยังไม่ครบ</option><option value="noname">รูปที่ยังไม่มีข้อมูล</option></select><span class="mut" id="cnt"></span></div>
+  <div class="row" style="margin-top:8px"><label class="mut">เรียงตาม <select id="sortF" style="width:auto"><option value="name">ชื่อ A→Z</option><option value="namez">ชื่อ Z→A</option><option value="nt">Native Tier สูง→ต่ำ</option><option value="uni">จำนวนชุดมาก→น้อย</option><option value="used">ลงทีมบ่อย→น้อย</option></select></label><button class="sm" id="chFT" aria-expanded="false">ตัวกรองคุณสมบัติ</button><button class="sm hide" id="chFC">ล้างตัวกรอง</button></div>
+  <div id="chFB" class="card hide" style="margin-top:8px"></div>
   <div id="afBox"></div>
   <div class="card bulkbar"><div class="row"><b>เพิ่มบทบาทหลายตัวพร้อมกัน</b><span class="mut">เลือกไว้ <b id="selN">0</b> ตัว</span><button class="sm" id="selAll">เลือกทุกตัวที่กรองอยู่</button><button class="sm" id="selClr">ล้างที่เลือก</button></div>
   <div class="row"><input type="text" id="bName" hidden placeholder="ชื่อตัวละคร (เว้นว่าง = ไม่เปลี่ยน)" style="flex:1 1 200px"><select id="bKey" style="width:auto" hidden><option value="">— คุณสมบัติ —</option></select><select id="bVal" style="width:auto" hidden></select><select id="bRole" style="width:auto"><option value="">— บทบาท —</option><option value="leader">ลีดเดอร์</option><option value="support">ซัพพอร์ต</option><option value="dps">ดาเมจหลัก</option></select><select id="bNt" style="width:auto" hidden><option value="">— Native Tier —</option><option value="0">ระดับปกติ</option><option value="2">Native Tier 2</option><option value="3">Native Tier 3</option></select><button class="pri" id="bApply">ใช้กับที่เลือก</button></div></div>
@@ -498,12 +505,25 @@ document.addEventListener('click',e=>{const t=e.target.closest('#afBox button');
   else return;
   shown=60;renderChars()});
 document.addEventListener('change',e=>{const t=e.target.closest('#afBox select');if(!t)return;if(t.dataset.afscsel){afSc=t.value;afTo='';afSel.ef.clear();afSel.sp.clear();if(!afSc)afEdit=false}else if(t.dataset.afto!==undefined)afTo=t.value;else if(t.dataset.afsel){const z=afSel[t.dataset.afsel];z.clear();if(t.value)z.add(t.value)}else return;shown=60;renderChars()});
+
+// characters tab: attribute filters (same chips as the ABX/ABL condition editor) + sorting
+let charF={},charFOpen=false,charAbAll=true;
+const chFOn=()=>Object.values(charF).some(v=>v&&v.length);
+function chFits(c){if(!chFOn())return true;const ok=KEYS.every(k=>!(charF[k]&&charF[k].length)||charF[k].includes(A(c)[k]));if(!ok)return false;
+  const ab=charF.ability||[];return!ab.length||(charAbAll?ab.every(x=>AB_(c).includes(x)):ab.some(x=>AB_(c).includes(x)))}
+function renderChF(){const b=$('chFB');if(!b)return;b.classList.toggle('hide',!charFOpen);$('chFT').setAttribute('aria-expanded',charFOpen);
+  const n=Object.values(charF).reduce((a,v)=>a+(v?v.length:0),0);$('chFT').textContent=charFOpen?'ปิดตัวกรอง':'ตัวกรองคุณสมบัติ'+(n?` (${n})`:'');$('chFC').classList.toggle('hide',!n);
+  if(!charFOpen)return;
+  b.innerHTML=CKEYS.map(k=>`<div style="margin-bottom:8px"><div class="mut">${CATS[k][0]}${k==='ability'?` · <label class="chk" style="display:inline-flex"><input type="checkbox" id="chAbAll"${charAbAll?' checked':''}> ต้องมีครบทุกอันที่เลือก</label>`:''}</div><div class="row">${Object.entries(CATS[k][1]).map(([v,t])=>`<button class="chip${(charF[k]||[]).includes(v)?' on':''}" data-chf="${k}.${v}" aria-pressed="${(charF[k]||[]).includes(v)}">${ico(ikey(k,v))}${t}</button>`).join('')}</div></div>`).join('')}
 function renderChars(){
   const q=$('search').value.trim().toLowerCase(),rf=$('roleF').value,mf=$('missF').value;
   afBuild();
   const cnt={};S.rounds.forEach(r=>[...r.e.s,...r.l.s].forEach(id=>{if(id)cnt[id]=(cnt[id]||0)+1}));
-  const okc=c=>(!q||label(c).toLowerCase().includes(q))&&(!rf||hasR(c,rf))&&afOk(c)&&(mf==='noname'?unnamed(c):!unnamed(c)&&(mf!=='miss'||missing(c)));
+  const okc=c=>(!q||label(c).toLowerCase().includes(q))&&(!rf||hasR(c,rf))&&afOk(c)&&chFits(c)&&(mf==='noname'?unnamed(c):!unnamed(c)&&(mf!=='miss'||missing(c)));
   view=[];for(const[k,g]of groupsMap()){if(g.some(okc))view.push(g.find(x=>x.def)||g[0])}
+  {const sf=$('sortF')?$('sortF').value:'name',used=c=>(unnamed(c)?[c]:sib(c)).reduce((a,x)=>a+(cnt[x.id]||0),0),nm=(a,b)=>String(a.name).localeCompare(String(b.name));
+   view.sort(sf==='namez'?(a,b)=>nm(b,a):sf==='nt'?(a,b)=>(ntOf(b)||0)-(ntOf(a)||0)||nm(a,b):sf==='uni'?(a,b)=>sib(b).length-sib(a).length||nm(a,b):sf==='used'?(a,b)=>used(b)-used(a)||nm(a,b):nm)}
+  renderChF();
   const list=view.slice(0,shown);
   renderAf();
   $('more').classList.toggle('hide',view.length<=shown);$('cnt').textContent=`${view.length} ตัว`;$('selN').textContent=sel.size;
@@ -921,7 +941,7 @@ function renderAll(){if(dSel)renderDetail();$('startDate').value=S.start;renderT
 function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
 
 // tabs
-function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','chars','ctp','uru','data'].includes(v)?v:'plan';for(const s of['plan','chars','ctp','uru','data'])$('v-'+s).classList.toggle('hide',s!==ok);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok))}
+function route(){const v=(location.hash||'#dash').slice(1);const ok=['dash','plan','chars','ctp','uru','data'].includes(v)?v:'dash';for(const s of['dash','plan','chars','ctp','uru','data'])$('v-'+s).classList.toggle('hide',s!==ok);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok))}
 window.addEventListener('hashchange',route);
 
 // image helpers
@@ -1065,7 +1085,10 @@ $('bKey').innerHTML+=CKEYS.map(k=>`<option value="${k}">${CATS[k][0]}${k==='abil
 const fillVal=()=>{const k=$('bKey').value;$('bVal').innerHTML=k?Object.entries(CATS[k][1]).map(([v,t])=>`<option value="${v}">${t}</option>`).join(''):'<option value="">—</option>'};fillVal();$('bKey').onchange=fillVal;
 $('bApply').onclick=()=>{if(!sel.size)return toast('ยังไม่ได้เลือกตัวละคร');const nm=$('bName').value.trim(),k=$('bKey').value,v=$('bVal').value,ro=$('bRole').value,nv=$('bNt').value;
   S.chars.forEach(c=>{if(!sel.has(c.id))return;if(nm)c.name=nm;if(k&&v){if(k==='ability'){if(!AB_(c).includes(v))c.ab.push(v)}else A(c)[k]=v}if(ro&&!hasR(c,ro))c.roles.push(ro);if(nv!=='')c.nt=+nv});$('bName').value='';upd();toast(`อัปเดต ${sel.size} ตัวแล้ว`)};
-$('search').addEventListener('input',()=>{shown=60;renderChars()});$('roleF').addEventListener('change',()=>{shown=60;renderChars()});
+$('search').addEventListener('input',()=>{shown=60;renderChars()});$('sortF').addEventListener('change',()=>{shown=60;renderChars()});
+$('chFT').onclick=()=>{charFOpen=!charFOpen;renderChars()};$('chFC').onclick=()=>{charF={};shown=60;renderChars()};
+$('chFB').addEventListener('click',e=>{const b=e.target.closest('[data-chf]');if(!b)return;const t=b.dataset.chf,j=t.indexOf('.'),k=t.slice(0,j),v=t.slice(j+1);const L=charF[k]||(charF[k]=[]);const i=L.indexOf(v);i<0?L.push(v):L.splice(i,1);shown=60;renderChars()});
+$('chFB').addEventListener('change',e=>{if(e.target.id==='chAbAll'){charAbAll=e.target.checked;shown=60;renderChars()}});$('roleF').addEventListener('change',()=>{shown=60;renderChars()});
 $('more').onclick=()=>{shown+=120;renderChars()};
 function groupsMap(){const g=new Map();S.chars.forEach(c=>{const k=hk(c);if(!g.has(k))g.set(k,[]);g.get(k).push(c)});return g}
 
