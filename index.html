@@ -155,6 +155,9 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .usr{cursor:pointer}.usdr td{text-align:start!important;white-space:normal!important;background:var(--deep)}.usd{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0}.usd b{min-width:84px;font-size:13px}
 .usg{color:#ffc93c}.usd img{vertical-align:middle;margin-right:4px}
 .usc{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.ust .usx{color:#ff7a7a}.ust .usl{color:#b89cff}.ust .usi{color:#5fb8ff}
+.rnums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:10px 0 14px}.rn{min-height:40px;padding:0;font-weight:700}.rn.on{background:linear-gradient(#26b4ff,#0a86f0);color:#fff;border-color:#7fd0ff}
+.rn.now{box-shadow:inset 0 -3px 0 var(--gold)}.rn.bad{border-color:var(--bad);color:#ffb3bb}.rn.bad.on{color:#fff}
+#v-plan>.row button.on{outline:2px solid #7fd0ff}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -174,7 +177,7 @@ button:hover{filter:brightness(1.12)}
 <div class="top">
   <h1>Alliance Battle · ตัวจัดทีมและ C.T.P.</h1>
   <p>วางทีม Extreme และ Legend ครบ 28 รอบ แล้วเช็กว่า C.T.P. ชิ้นไหนมีคนใส่เกินจำนวนที่มี</p>
-  <nav id="nav"><a href="#dash">แดชบอร์ด</a><a href="#chars">ตัวละคร</a><a href="#plan">ตาราง 28 รอบ</a><a href="#ctp">C.T.P. ที่มี</a><a href="#uru">Uru ที่มี</a><a href="#data">สำรองข้อมูล</a></nav>
+  <nav id="nav"><a href="#dash">แดชบอร์ด</a><a href="#chars">ตัวละคร</a><a href="#plan">Alliance Battle</a><a href="#ctp">C.T.P. ที่มี</a><a href="#uru">Uru ที่มี</a><a href="#data">สำรองข้อมูล</a></nav>
 </div>
 <main>
 <section class="band" id="v-plan">
@@ -182,25 +185,31 @@ button:hover{filter:brightness(1.12)}
     <h2 id="todayTitle">วันนี้</h2>
     <div class="row">
       <label class="mut">วันที่เริ่มรอบ 1 <input type="date" id="startDate" style="width:auto"></label>
+      <button id="pvTeam">จัดทีม</button>
       <button class="pri" id="auto">จัด C.T.P. อัตโนมัติ</button>
     </div>
   </div>
-  <div class="today" id="today"></div>
-  <p class="mut" id="autoMsg"></p>
-  <div class="row" style="justify-content:space-between;margin-top:22px">
-    <h2>ทั้ง 28 รอบ</h2>
-    <label class="chk mut"><input type="checkbox" id="onlyBad"> แสดงเฉพาะรอบที่ชนกัน</label>
+  <div id="pv-today"><div class="today" id="today"></div></div>
+  <div id="pv-team" class="hide">
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">จัดทีม · เลือกรอบ</h2><button class="sm" data-pv="today">‹ กลับหน้าวันนี้</button></div>
+    <div class="rnums" id="rnums"></div>
+    <div class="grid" id="rounds"></div>
+    <label class="chk mut hide"><input type="checkbox" id="onlyBad"> แสดงเฉพาะรอบที่ชนกัน</label>
+    <h2 style="margin-top:28px">การใช้ C.T.P. ต่อรอบ</h2>
+    <p class="mut">ตัวเลขคือจำนวนตัวที่ใส่ชิ้นนั้นในรอบนั้น สีแดงคือเกินจำนวนที่มี ต้องสลับหรือเปลี่ยนตัว</p>
+    <div class="scroll"><table id="matrix"></table></div>
   </div>
-  <div class="grid" id="rounds"></div>
-  <h2 style="margin-top:28px">การใช้ C.T.P. ต่อรอบ</h2>
-  <p class="mut">ตัวเลขคือจำนวนตัวที่ใส่ชิ้นนั้นในรอบนั้น สีแดงคือเกินจำนวนที่มี ต้องสลับหรือเปลี่ยนตัว</p>
-  <div class="scroll"><table id="matrix"></table></div>
+  <div id="pv-ctp" class="hide">
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">จัด C.T.P. อัตโนมัติ</h2><button class="sm" data-pv="today">‹ กลับหน้าวันนี้</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="usAuto">Auto Equip</button><label class="chk"><input type="checkbox" id="usAutoAll"> ปรับตัวที่เลือกเองด้วย</label><button id="usClr">Clear</button><span class="mut" id="usMsg"></span></div><div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
+  </div>
+  <p class="mut" id="autoMsg"></p>
 </section>
 
 <section class="band hide" id="v-dash">
   <h2>แดชบอร์ด</h2>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
-  <div class="row" style="margin-top:8px"><button class="pri" id="usAuto">Auto Equip</button><label class="chk"><input type="checkbox" id="usAutoAll"> ปรับตัวที่เลือกเองด้วย</label><button id="usClr">Clear</button><span class="mut" id="usMsg"></span></div><div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
+  <div class="card" style="max-width:720px"><p class="mut" style="margin:0">หน้านี้เตรียมไว้สำหรับแดชบอร์ด รอกำหนดเนื้อหา</p></div>
 </section>
 
 <section class="band hide" id="v-chars">
@@ -422,13 +431,15 @@ function ctpOpts(sel,none='— ไม่ใส่ —'){return`<option value="">
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
   $('todayTitle').textContent=`วันนี้ · รอบ ${i+1} / ${N}`;
-  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<b>${esc(label(c))}</b>`:''}${c?strip(c):''}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+esc(p.name)+(c.ctpPc?'<br><small class="pcl">'+esc(pcLabel(p,c.ctpPc))+'</small>':''):'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
+  const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+`<span class="ctpc ${/^Brilliant/.test(p.name)?'tb':/^Mighty/.test(p.name)?'tm':'tn'}">${esc(famOf(p.name).replace(/C\.T\.P\. of /,''))}${c.ctpPc&&p.opt?' #'+(pcSorted(p).findIndex(q=>q.id===c.ctpPc)+1):''}</span>`:'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
   $('today').innerHTML=(r.abi?team('e','ABI (Infinite Challenge) · ทีมเดียว'):team('e','Extreme')+team('l','Legend'))+(msgs.length?`<div class="card" style="grid-column:1/-1;border-color:var(--bad)"><ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
 }
 function renderRounds(){
   const t=todayIdx(),only=$('onlyBad').checked;let html='';
-  for(let i=0;i<N;i++){
-    const r=S.rounds[i],{bad,msgs}=check(i);if(only&&!msgs.length)continue;
+  if(pvRound==null)pvRound=t;
+  $('rnums').innerHTML=Array.from({length:N},(_,k)=>{const bd=check(k).msgs.length;return`<button class="rn${k===pvRound?' on':''}${k===t?' now':''}${bd?' bad':''}" data-rn="${k}">${k+1}</button>`}).join('');
+  for(let i=pvRound;i<=pvRound;i++){
+    const r=S.rounds[i],{bad,msgs}=check(i);
     const mode=(m,lab)=>`<div class="md"><span class="tag ${m}">${lab}</span><button class="sm cbtn${condTxt(r[m].c)?' set':''}" data-cond="${i}.${m}">${condIcons(r[m].c)}${esc(condTxt(r[m].c))||'<span class="free">Free</span> <span class="mut" style="font-size:12px">(แตะเพื่อตั้งเงื่อนไข)</span>'}</button></div><input class="note" type="text" data-note="${i}.${m}" value="${esc(r[m].n)}" placeholder="โน้ต (ไม่บังคับ)"><div class="fmrow">${fmSel(i,m,r[m])}${ldBtn(i,m,r[m])}</div><div class="ms">${r[m].s.map((id,k)=>{const c=ch(id);return`<button class="pick${bad.has(m+k)?' bad':''}" data-slot="${i}.${m}.${k}" aria-label="รอบ ${i+1} ${lab} ช่อง ${k+1}">${slotR(r[m],k)?`<small class="ldr">${slotR(r[m],k)}</small>`:''}${c?av(c,1):'<div class="av s"></div>'}<span>${c?esc(label(c)):''}</span></button>`}).join('')}</div>${ldBox(i,m,r[m])}`;
     html+=`<article class="rd${i===t?' now':''}${msgs.length?' has-bad':''}"><header><span>รอบ ${i+1}${i===t?' · วันนี้':''}</span><span class="mut" style="font-weight:400">${msgs.length?'<b style="color:var(--bad)">ชน '+msgs.length+'</b>':'<span style="color:var(--ok)">ไม่ชน</span>'}</span></header>${r.abi?mode('e','ABI'):mode('e','Extreme')+mode('l','Legend')}${msgs.length?`<ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>`;
   }
@@ -1011,6 +1022,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('#usAuto,#usClr')
   if(Date.now()-usClrArm>4000){usClrArm=Date.now();t.textContent='กดอีกครั้งเพื่อล้าง';setTimeout(()=>{const b=$('usClr');if(b)b.textContent='Clear'},4000);return}
   usClrArm=0;S.chars.forEach(c=>{c.ctp=null;c.ctpPc=null;c.pcLock=null;c.lock=false});upd();$('usMsg').textContent='ล้าง C.T.P. ช่อง PVE ทั้งหมดแล้ว';toast('ล้าง C.T.P. แล้ว')});
 
+let pvRound=null,planView='today';
+function setPV(v){planView=v;['today','team','ctp'].forEach(x=>$('pv-'+x).classList.toggle('hide',x!==v));$('pvTeam').classList.toggle('on',v==='team');$('auto').classList.toggle('on',v==='ctp');if(v!=='today')$('v-plan').scrollIntoView({block:'start'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pv],[data-rn],#pvTeam');if(!b)return;
+  if(b.id==='pvTeam')return setPV(planView==='team'?'today':'team');
+  if(b.dataset.pv)return setPV(b.dataset.pv);
+  if(b.dataset.rn!==undefined){pvRound=+b.dataset.rn;renderRounds()}});
+
 function renderAll(){renderUsage();if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
 function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
 
@@ -1306,7 +1324,7 @@ function autoEquip(all){ // gear is permanent: one piece belongs to one characte
     (over.length?`<p class="bad-t" style="margin:0 0 8px">ตัวที่เลือกเองใช้ชิ้นเกินจำนวนที่มี: ${esc(over.join(', '))}</p>`:'')+
     vars.map((v,i)=>{const p=ct(got[i]);return`<div class="arow${p?'':' miss'}">${av(v.c)}<div class="an"><b>${esc(v.c.name)}</b><span class="mut">ลง ${v.days.length} วัน</span></div><span>${p?ctpIcon(p.name,24)+esc(p.name):'ไม่ได้ C.T.P.'}</span></div>`}).join('')}}
 const runAuto=()=>autoEquip(false).html;
-$('auto').onclick=()=>{aStep=1;aRes='';$('aovl').classList.remove('hide');renderAuto()};
+$('auto').onclick=()=>setPV(planView==='ctp'?'today':'ctp');
 const closeAuto=()=>{$('aovl').classList.add('hide');renderAll()};
 $('aX').onclick=closeAuto;$('aovl').addEventListener('click',e=>{if(e.target.id==='aovl')return closeAuto();const t=e.target.closest('button');if(!t)return;
   if(t.id==='aNext'){aStep=2;renderAuto()}else if(t.id==='aBack'){aStep=aStep===3?2:1;renderAuto()}else if(t.id==='aRun'){aRes=runAuto();aStep=3;renderAuto()}else if(t.id==='aDone')closeAuto()});
