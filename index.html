@@ -376,6 +376,8 @@ const roleChips=c=>`<span class="rchips">${Object.entries(ROLE).map(([k,v])=>`<b
 const sib=c=>S.chars.filter(x=>hk(x)===hk(c));
 const ntOf=c=>(sib(c).find(x=>x.nt)||{}).nt||0;
 const defOf=c=>{const g=sib(c);return g.find(x=>x.def)||g[0]};
+// uniforms are shown in data order (oldest left, newest right)
+let PIDX=null;const uniOrder=g=>{try{if(!PIDX)PIDX=new Map(PRESETS.map((x,i)=>[x[0],i]))}catch(e){return g}return g.slice().sort((a,b)=>(PIDX.has(a.ref)?PIDX.get(a.ref):1e9)-(PIDX.has(b.ref)?PIDX.get(b.ref):1e9))};
 function setDef(c){const g=sib(c),ids=new Set(g.map(x=>x.id));g.forEach(x=>x.def=x===c);S.rounds.forEach(r=>['e','l'].forEach(m=>r[m].s=r[m].s.map(x=>ids.has(x)?c.id:x)))}
 const ABIL=Object.fromEntries('Strong|Heightened Senses|Mind|Healing|Fast Movement|Leadership|Agility|Poison|Flame|Chill|Shock|Magic|Machine|Weapons Master|Command|Durability|Agent|Evil|Mind Resist|Symbiote|Energy Projection|Phoenix Force|Chaos Magic|Spider-Sense|Cold Blooded|Time Freezing Immunity|Fantastic Four|Sinister Six|Power Cosmic|Warriors of the Sky|Cosmic Cube|Gamma Radiation|Dark Avengers|Eternals|Defenders|Hellfire|Black Order|Infinity Warps|Guardians of the Galaxy|Annihilators|Zombie|Thunderbolts|Olympus|Young Avengers'.split('|').map(t=>[t.toLowerCase().replace(/[^a-z]+/g,'-'),t]));
 const CATS={...ATTR,ability:['Ability',ABIL]},CKEYS=[...KEYS,'ability'];
@@ -931,8 +933,12 @@ const pcLabel=(p,id)=>{if(!p||!p.opt||!id)return'';const o=p.opt,pc=o.pc.find(x=
 function assignPieces(){const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>days[k]=(days[k]||0)+1));
   S.ctps.forEach(p=>{if(!p.opt)return;const sorted=pcSorted(p),grp={};
     S.chars.forEach(c=>{if(c.ctp===p.id)(grp[hk(c)]=grp[hk(c)]||[]).push(c)});
-    Object.keys(grp).sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach((k,i)=>{const pc=sorted[i];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
-  S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null})}
+    // manual picks first (a maxed character keeps the exact piece chosen for it), then the rest by days fielded
+    const taken=new Set(),free=[];
+    Object.keys(grp).forEach(k=>{const m=grp[k].find(c=>c.pcLock&&sorted.some(x=>x.id===c.pcLock)&&!taken.has(c.pcLock));if(m){taken.add(m.pcLock);grp[k].forEach(c=>c.ctpPc=m.pcLock)}else free.push(k)});
+    const rest=sorted.filter(x=>!taken.has(x.id));
+    free.sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach((k,i)=>{const pc=rest[i];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
+  S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null;if(c.pcLock&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.pcLock)))c.pcLock=null})}
 function ctpEditor(p){const o=OPT(p),id=p.id;
   const rank=(list,nm,kind)=>`<ol class="rk">${list.map((x,i)=>`<li><span>${esc(nm(o,x))}</span><button class="sm" data-rk="${id}|${kind}|${i}|-1"${i?'':' disabled'} aria-label="เลื่อนขึ้น">▲</button><button class="sm" data-rk="${id}|${kind}|${i}|1"${i<list.length-1?'':' disabled'} aria-label="เลื่อนลง">▼</button></li>`).join('')}</ol>`;
   const yOpts=sel=>`<option value="">— แสด —</option>`+o.yr.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(yName(o,x))}</option>`).join('');
@@ -957,8 +963,9 @@ let usSort={k:'tot',d:-1},usOpen=new Set(),usDet=false,usFam=null,usFamPick=fals
 function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c).find(x=>x.def)||c,abx:[],abl:[],abi:[],days:new Set()});
   S.rounds.forEach((r,i)=>{const seen=new Set();const put=(id,k,pos)=>{const c=ch(id);if(!c)return;const h=hk(c);if(seen.has(h+k))return;seen.add(h+k);const o=G[h]||(G[h]=mk(c));o[k].push({i,pos,uni:c.uni});o.days.add(i)};
     if(r.abi)r.e.s.forEach((id,k)=>put(id,'abi',k));else{r.e.s.forEach((id,k)=>put(id,'abx',k));r.l.s.forEach((id,k)=>put(id,'abl',k))}});
-  if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam){const h=hk(c);if(!G[h])G[h]=mk(c)}});
-  const ctpN=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));return x?ct(x.ctp).name:(sib(c).find(y=>y.fam)||{}).fam||''};
+  if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam||(c.prefs||[]).some(x=>ct(x))){const h=hk(c);if(!G[h])G[h]=mk(c)}});
+  const ctpN=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));return x?ct(x.ctp).name:gFamAny(sib(c))};
+  const pcR=c=>{const x=sib(c).find(y=>y.ctp&&y.ctpPc&&ct(y.ctp));if(!x)return'';const p=ct(x.ctp),i=pcSorted(p).findIndex(q=>q.id===x.ctpPc);return i<0?'':' #'+(i+1)+(x.pcLock?' 🔒':'')};
   const all=Object.entries(G).map(([h,o])=>({h,o,c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx.length,abl:o.abl.length,abi:o.abi.length,tot:o.days.size}));
   // pick one gear family at a time; characters without gear sit in their own "ไม่ระบุ" tab
   const famK=r=>r.ctp?famOf(r.ctp).replace(/^C\.T\.P\. of /,''):'';all.forEach(r=>r.fk=famK(r));
@@ -973,7 +980,7 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   const chips=(L,t,c)=>L.length?`<div class="usd"><b class="${c}">${t} ${L.length} วัน</b>${L.map(x=>`<span class="usc ${c}" title="${esc(x.uni||'')}">รอบ ${x.i+1}${x.pos===1?' · ลีด':''}</span>`).join('')}</div>`:'';
   const total={abx:0,abl:0,abi:0};rows.forEach(r=>{total.abx+=r.abx;total.abl+=r.abl;total.abi+=r.abi});
   T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>{const op=usDet||usOpen.has(r.h);
-    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}</td><td class="cx">${r.abx||'-'}</td><td class="cl">${r.abl||'-'}</td><td class="ci">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
+    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="cx">${r.abx||'-'}</td><td class="cl">${r.abl||'-'}</td><td class="ci">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
     (op?`<tr class="usdr"><td colspan="6">${chips(r.o.abx,'ABX','cx')}${chips(r.o.abl,'ABL','cl')}${chips(r.o.abi,'ABI','ci')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
   <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="cx">${total.abx}</td><td class="cl">${total.abl}</td><td class="ci">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
   const tg=$('usDet');if(tg)tg.checked=usDet}
@@ -1084,7 +1091,7 @@ let pkHero=null,grouped=true;const open=new Set();let dSel=null;
 function openDetail(id){dSel=id;afxEdit=null;isoPick=null;isoTab=0;uruSel=null;$('dovl').classList.remove('hide');renderDetail();$('dP').scrollTop=0}
 function closeDetail(){dSel=null;$('dovl').classList.add('hide')}
 function renderDetail(){const c=ch(dSel);if(!c){closeDetail();return}
-  const g=unnamed(c)?[c]:sib(c),d=g.find(x=>x.def)||g[0],nt=unnamed(c)?(c.nt||0):ntOf(c),key=hk(c);
+  const g=unnamed(c)?[c]:uniOrder(sib(c)),d=g.find(x=>x.def)||g[0],nt=unnamed(c)?(c.nt||0):ntOf(c),key=hk(c);
   const rounds=[];S.rounds.forEach((r,i)=>['e','l'].forEach(m=>r[m].s.forEach(id=>{const x=ch(id);if(x&&hk(x)===key)rounds.push(`รอบ ${i+1} ${m==='e'?'Extreme':'Legend'}${x!==d?' ('+esc(x.uni)+')':''}`)})));
   const holders={};const seen=new Set();S.chars.forEach(x=>{const k=hk(x);if(seen.has(k))return;seen.add(k);if(x.ctp)(holders[x.ctp]=holders[x.ctp]||[]).push([x,'PVE']);if(x.slot2&&x.ctp2)(holders[x.ctp2]=holders[x.ctp2]||[]).push([x,'PVP'])});
   const inv=S.ctps.map(p=>{const hs=holders[p.id]||[],m1=c.ctp===p.id,m2=c.slot2&&c.ctp2===p.id,full=hs.length>=p.count;return`<tr class="${m1||m2?'mine':''}"><td>${ctpIcon(p.name,34)}${esc(p.name)}</td><td class="n${hs.length>p.count?' over':''}">${hs.length}/${p.count}</td><td>${hs.map(([x,s])=>esc(x.name)+' <span class="mut">'+s+'</span>').join(', ')||'<span class="mut">ว่าง</span>'}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap">${m1?'<b>PVE</b>':`<button class="sm" data-dctp="${p.id}|1">${full?'PVE (เกิน)':'ใส่ PVE'}</button>`}${c.slot2?(m2?'<b>PVP</b>':`<button class="sm" data-dctp="${p.id}|2">${full?'PVP (เกิน)':'ใส่ PVP'}</button>`):''}</div></td></tr>`}).join('');
@@ -1176,7 +1183,7 @@ function renderPick(){const q=$('pkQ').value.trim().toLowerCase(),rf=$('pkR').va
   const mates=S.rounds[i][m].s.map((id,kk)=>String(kk)===kS?null:ch(id)).filter(Boolean),hid=[],isL=kS==='1',okL=c=>!isL||leadOK(c,mates),fitX=c=>fits(c,cond)&&okL(c);
   if(pkHero&&G.has(pkHero)){const g=G.get(pkHero),d=g.find(x=>x.def)||g[0],u=used.has(pkHero);
     $('pkG').innerHTML=`<button class="back" data-back="1">← กลับไปเลือกตัวละคร</button><p class="mut" style="grid-column:1/-1;margin:0">${esc(d.name)} · เลือกชุด${u?' (ตัวนี้ใช้แล้ววันนี้)':''}</p>`+
-      g.map(c=>{const bad=u||c.notOwned||(fo&&!fitX(c));return pw(c,`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`)}).join('');return}
+      uniOrder(g).map(c=>{const bad=u||c.notOwned||(fo&&!fitX(c));return pw(c,`<button data-pc="${c.id}"${bad?' disabled class="used"':''}>${av(c)}<span>${esc(c.uni||'ไม่ระบุชุด')}</span>${strip(c)}${c.notOwned?'<span class="mut">ยังไม่มี</span>':c===d?'<span class="mut">★ ชุดหลัก</span>':''}</button>`)}).join('');return}
   pkHero=null;
   const out=[],miss=[];for(const[k,g]of G){const d=g.find(x=>x.def)||g[0];
     if(q&&!g.some(x=>label(x).toLowerCase().includes(q)))continue;if(rf&&!g.some(x=>hasR(x,rf)))continue;if(!g.some(x=>!x.notOwned))continue;const nofit=fo&&!g.some(x=>!x.notOwned&&fitX(x));if(nofit&&!q)continue;if(nofit){miss.push(pw(d,`<button class="nofit" data-pc="${d.id}"${used.has(k)?' disabled':''}>${av(d)}<span>${esc(label(d))}</span>${strip(d)}<span class="why">ไม่เข้าเงื่อนไข: ${esc(fits(d,cond)?leadWhy(d,mates):whyNot(d,cond))}</span></button>`));continue}
@@ -1221,17 +1228,18 @@ function aGroups(){const groups={};S.chars.forEach(c=>(groups[hk(c)]=groups[hk(c
   const days={};S.rounds.forEach((r,d)=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>(days[k]=days[k]||[]).push(d)));
   return Object.keys(days).map(k=>{const g=groups[k],c=g.find(x=>x.def)||g[0];return{k,g,c,days:days[k]}}).sort((a,b)=>b.days.length-a.days.length||String(a.c.name).localeCompare(b.c.name))}
 const gFam=g=>(g.find(x=>x.fam)||{}).fam||'';
+const gFamAny=g=>{const f=gFam(g);if(f)return f;const p=g.flatMap(x=>x.prefs||[]).map(ct).find(Boolean);return p?famOf(p.name):''};
 const pieceOpts=sel=>`<option value="">— เลือกเกียร์เดิม —</option>`+S.ctps.map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)}</option>`).join('');
 const famOpts=sel=>`<option value="">— ยังไม่เลือก —</option>`+fams().map(f=>`<option${f===sel?' selected':''}>${esc(f)}</option>`).join('');
 function renderAuto(){const L=aGroups(),F=fams();
   if(aStep===1){$('aB').innerHTML=`<p class="mut" style="margin:0 0 8px"><b>ขั้น 1/2</b> ตัวไหนลงแล้วได้คะแนนตัน (สูงสุด ณ ตอนนี้) แล้ว? ติ๊กแล้วเลือกเกียร์เดิมของตัวนั้น ตัวที่ติ๊กจะไม่ถูกจัดใหม่</p>`+
-    L.map(({k,g,c,days})=>{const mx=g.some(x=>x.lock);return`<div class="arow${mx?' on':''}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน</span></div><label class="chk"><input type="checkbox" data-amax="${k}"${mx?' checked':''}> ตันแล้ว</label>${mx?`<select data-apc="${k}">${pieceOpts(c.ctp)}</select>`:''}</div>`}).join('')||'<p class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</p>';
+    L.map(({k,g,c,days})=>{const mx=g.some(x=>x.lock);return`<div class="arow${mx?' on':''}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน</span></div><label class="chk"><input type="checkbox" data-amax="${k}"${mx?' checked':''}> ตันแล้ว</label>${mx?`<select data-apc="${k}">${pieceOpts(c.ctp)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(g.find(x=>x.pcLock)||{}).pcLock||'';return`<select data-apl="${k}"><option value="">ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)</option>${pcSorted(p).map((x,i)=>`<option value="${x.id}"${x.id===lk?' selected':''}>ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')}</select>`})()}`:''}</div>`}).join('')||'<p class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</p>';
     $('aF').innerHTML=`<button class="pri" id="aNext">ถัดไป ›</button>`}
   else if(aStep===2){const todo=L.filter(x=>!x.g.some(y=>y.lock)),miss=todo.filter(x=>!gFam(x.g)&&!x.g.some(y=>(y.prefs||[]).some(Boolean)));
     $('aB').innerHTML=`<p class="mut" style="margin:0 0 8px"><b>ขั้น 2/2</b> เลือกชนิด C.T.P. ที่เหมาะกับแต่ละตัว ไม่ต้องเลือกระดับ แอปจะไล่ Brilliant → Mighty → Normal ให้เองตามจำนวนวันที่ลง (1 ชิ้น = 1 ตัว ใส่แล้วใช้ทั้ง 28 รอบ)</p>
     <div class="row" style="margin-bottom:6px"><span class="${miss.length?'bad-t':'mut'}">ยังไม่เลือก ${miss.length} ตัว</span><label class="chk"><input type="checkbox" id="aOnly"${aOnlyMissing?' checked':''}> แสดงเฉพาะที่ยังไม่เลือก</label></div>`+
     (F.length?'':'<p class="bad-t">ยังไม่มี C.T.P. ในแท็บ C.T.P. ที่มี</p>')+
-    todo.filter(x=>!aOnlyMissing||miss.includes(x)).map(({k,g,c,days})=>{const f=gFam(g);return`<div class="arow${f?'':' miss'}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน${!f&&(c.prefs||[]).some(Boolean)?' · ใช้ “C.T.P. ที่อยากใส่” เดิม':''}</span></div><select data-afam="${k}">${famOpts(f)}</select></div>`}).join('');
+    todo.filter(x=>!aOnlyMissing||miss.includes(x)).map(({k,g,c,days})=>{const f=gFamAny(g);return`<div class="arow${f?'':' miss'}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน${!f&&(c.prefs||[]).some(Boolean)?' · ใช้ “C.T.P. ที่อยากใส่” เดิม':''}</span></div><select data-afam="${k}">${famOpts(f)}</select></div>`}).join('');
     $('aF').innerHTML=`<button id="aBack">‹ ย้อนกลับ</button><button class="pri" id="aRun">จัดอัตโนมัติ</button>`}
   else{$('aB').innerHTML=aRes;$('aF').innerHTML=`<button id="aBack">‹ แก้ไข</button><button class="pri" id="aDone">เสร็จ</button>`}}
 function runAuto(){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
@@ -1256,8 +1264,9 @@ const closeAuto=()=>{$('aovl').classList.add('hide');renderAll()};
 $('aX').onclick=closeAuto;$('aovl').addEventListener('click',e=>{if(e.target.id==='aovl')return closeAuto();const t=e.target.closest('button');if(!t)return;
   if(t.id==='aNext'){aStep=2;renderAuto()}else if(t.id==='aBack'){aStep=aStep===3?2:1;renderAuto()}else if(t.id==='aRun'){aRes=runAuto();aStep=3;renderAuto()}else if(t.id==='aDone')closeAuto()});
 $('aovl').addEventListener('change',e=>{const t=e.target,d=t.dataset,G=k=>S.chars.filter(c=>hk(c)===k);
-  if(d.amax){G(d.amax).forEach(c=>c.lock=t.checked);save();renderAuto()}
-  else if(d.apc!==undefined){G(d.apc).forEach(c=>c.ctp=t.value||null);save()}
+  if(d.amax){G(d.amax).forEach(c=>{c.lock=t.checked;if(!t.checked)c.pcLock=null});upd();renderAuto()}
+  else if(d.apc!==undefined){G(d.apc).forEach(c=>{c.ctp=t.value||null;c.pcLock=null});upd();renderAuto()}
+  else if(d.apl!==undefined){G(d.apl).forEach(c=>c.pcLock=t.value||null);upd();renderAuto()}
   else if(d.afam!==undefined){G(d.afam).forEach(c=>c.fam=t.value||undefined);save();renderAuto()}
   else if(t.id==='aOnly'){aOnlyMissing=t.checked;renderAuto()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('aovl').classList.contains('hide'))closeAuto()});
@@ -1276,8 +1285,6 @@ const PRESETS=[
   [890,'Dormammu','The Living Dark Planet','universal','villain','male','other','destruction',1,2,['evil','magic']],
   [872,'Annihilus','Annihilation','blast','villain','male','alien','destruction',1,3,['evil','poison']],
   [891,'Vulcan','War of Kings','blast','villain','male','mutant','destruction',1,3,['evil','energy-projection']],
-  [901,'Black Bolt','War of Kings','universal','hero','male','inhuman','order',0,0,['energy-projection', 'fast-movement']],
-  [902,'Karnak','Deadly Hands','speed','hero','male','inhuman','order',0,0,['heightened-senses']],
   [407,'Ebony Maw','Infinity','universal','villain','male','alien','destruction',0,2,['black-order','mind-resist','evil']],
   [708,'Ebony Maw',"Marvel Studios' Avengers: Infinity War",'universal','villain','male','alien','destruction',0,2,['black-order','mind-resist','evil']],
   [738,'Ebony Maw','Dark Obsidian Armor','blast','villain','male','alien','destruction',0,2,['black-order','mind-resist','evil']],
@@ -2139,6 +2146,8 @@ const PRESETS=[
   [341,'Adam Warlock','Modern','blast','hero','male','creature','order',0,2,['time-freezing-immunity', 'magic']],
   [363,'Ikaris',"Marvel Studios' Eternals",'universal','hero','male','alien','order',1,0,['eternals', 'leadership', 'energy-projection']],
   [505,'Stryfe','Modern','blast','villain','male','mutant','destruction',0,2,['energy-projection', 'evil']],
+  [901,'Black Bolt','War of Kings','universal','hero','male','inhuman','order',0,0,['energy-projection', 'fast-movement']],
+  [902,'Karnak','Deadly Hands','speed','hero','male','inhuman','order',0,0,['heightened-senses']],
 ];
 
 // uniform effects from in-game screenshots: 'name|uniform' -> [[Applies to, effect text], ...]
@@ -2337,6 +2346,8 @@ getJSON('roster.json').then(async list=>{
     if(o.lead){const K=SKL(c,'lead');if(!K.lines.length)o.lead.forEach(([to,eff])=>K.lines.push({src:'',eff,to}))}});S.mig40=1;save()}
   if(!S.mig41){S.chars.forEach(c=>{const o=LDRFX[c.name+'|'+c.uni];if(!o||!o.sup)return;const K=SKL(c,'sup');if(!K.lines.some(l=>l.src==='t1'))o.sup.forEach(([to,eff])=>K.lines.push({src:'t1',eff,to}));syncSup(c)});S.mig41=1;save()}
   if(!S.mig42){const F={"Mephisto": "C.T.P. of Competition", "Odin": "C.T.P. of Competition", "Hulk": "C.T.P. of Competition", "Scarlet Witch": "C.T.P. of Competition", "Luna Snow": "C.T.P. of Competition", "Green Goblin": "C.T.P. of Competition", "Hades (Pluto)": "C.T.P. of Competition", "Jean Grey": "C.T.P. of Competition", "Sister Grimm": "C.T.P. of Competition", "Annihilus": "C.T.P. of Competition", "Crystal": "C.T.P. of Competition", "Ms. Marvel (Kamala Khan)": "C.T.P. of Competition", "Spider-Man (Miles Morales)": "C.T.P. of Competition", "Storm": "C.T.P. of Rage", "Thor": "C.T.P. of Rage", "Deathbird": "C.T.P. of Rage", "Doctor Strange": "C.T.P. of Rage", "Ares": "C.T.P. of Rage", "Loki": "C.T.P. of Rage", "Magneto": "C.T.P. of Rage", "Bullseye": "C.T.P. of Rage", "Apocalypse": "C.T.P. of Rage", "Gladiator": "C.T.P. of Rage", "Hellstorm": "C.T.P. of Rage", "Winter Soldier": "C.T.P. of Rage"};S.chars.forEach(c=>{if(F[c.name])c.fam=F[c.name]});S.mig42=1;save()}
+  // newest uniforms become the default once; a later manual change of default is kept
+  if(!S.mig43){[901,902].forEach(ref=>{const c=S.chars.find(x=>x.ref===ref);if(c)setDef(c)});S.mig43=1;save()}
   
   save();renderAll();
 }).catch(e=>{console.error(e);toast('โหลดรูปตัวละครไม่สำเร็จ: '+(e&&e.message||e)+' · ลองรีเฟรชหน้า')});
