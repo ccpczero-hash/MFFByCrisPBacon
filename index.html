@@ -199,7 +199,7 @@ button:hover{filter:brightness(1.12)}
 <section class="band hide" id="v-dash">
   <h2>แดชบอร์ด</h2>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
-  <div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="usAuto">Auto Equip</button><label class="chk"><input type="checkbox" id="usAutoAll"> ปรับตัวที่เลือกเองด้วย</label><button id="usClr">Clear</button><span class="mut" id="usMsg"></span></div><div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
 </section>
 
 <section class="band hide" id="v-chars">
@@ -990,6 +990,12 @@ document.addEventListener('change',e=>{if(e.target.id==='usDet'){usDet=e.target.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(!b)return;const k=b.dataset.us;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'||k==='ctp'?1:-1};renderUsage()});
 document.addEventListener('change',e=>{if(e.target.id==='usAll')renderUsage()});
 
+let usClrArm=0;
+document.addEventListener('click',e=>{const t=e.target.closest('#usAuto,#usClr');if(!t)return;
+  if(t.id==='usAuto'){const r=autoEquip($('usAutoAll').checked);$('usMsg').textContent=r.n?`Auto Equip แล้ว ${r.n} ตัว${r.none?` · ไม่ได้ ${r.none} ตัว (ชิ้นหมด)`:''}`:'ยังไม่มีตัวที่เลือกชนิด C.T.P. ไว้';toast('Auto Equip เสร็จแล้ว');return}
+  if(Date.now()-usClrArm>4000){usClrArm=Date.now();t.textContent='กดอีกครั้งเพื่อล้าง';setTimeout(()=>{const b=$('usClr');if(b)b.textContent='Clear'},4000);return}
+  usClrArm=0;S.chars.forEach(c=>{c.ctp=null;c.ctpPc=null;c.pcLock=null;c.lock=false});upd();$('usMsg').textContent='ล้าง C.T.P. ช่อง PVE ทั้งหมดแล้ว';toast('ล้าง C.T.P. แล้ว')});
+
 function renderAll(){renderUsage();if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
 function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
 
@@ -1020,7 +1026,9 @@ document.addEventListener('change',e=>{
   if(d.hrole){const c=ch(d.hrole);(unnamed(c)?[c]:sib(c)).forEach(x=>x.role=t.value);return upd()}
   if(d.nt){const c=ch(d.nt),v=+t.value;(unnamed(c)?[c]:sib(c)).forEach(x=>x.nt=v);return upd()}
   if(d.at){A(ch(d.id))[d.at]=t.value||'';return upd()}
-  if(d.f){const c=ch(d.id);if(d.f==='lock')sib(c).forEach(x=>x.lock=t.checked);else if(d.f==='ctp')sib(c).forEach(x=>x.ctp=t.value||null);else c[d.f]=t.value.trim()||(d.f==='name'?'ไม่มีชื่อ':'');
+  if(d.dfam!==undefined){const c=ch(d.id);sib(c).forEach(x=>{if(d.dfam==='0'){x.fam=t.value||undefined}else x.fam2=t.value||undefined});return upd()}
+  if(d.dpl){const c=ch(d.dpl);sib(c).forEach(x=>{x.pcLock=t.value||null;if(t.value)x.lock=true});return upd()}
+  if(d.f){const c=ch(d.id);if(d.f==='lock')sib(c).forEach(x=>{x.lock=t.checked;if(!t.checked)x.pcLock=null});else if(d.f==='ctp')sib(c).forEach(x=>{x.ctp=t.value||null;x.pcLock=null;x.lock=!!t.value});else c[d.f]=t.value.trim()||(d.f==='name'?'ไม่มีชื่อ':'');
     if(d.f==='name'){const o=sib(c).find(x=>x!==c);if(o){c.ctp=o.ctp;c.prefs=o.prefs.slice();c.lock=o.lock}}return upd()}
   if(d.pref){const c=ch(d.id);sib(c).forEach(x=>x.prefs[+d.pref]=t.value||null);return upd()}
   if(d.cn){ct(d.cn).name=t.value||'C.T.P.';return upd()}
@@ -1045,7 +1053,7 @@ document.addEventListener('click',e=>{
   if(d.rt){const[id,r]=d.rt.split('|'),c=ch(id),a=RL(c),x=a.indexOf(r);x<0?a.push(r):a.splice(x,1);upd();return}
   if(d.open){openDetail(d.open);return}
   if(d.dsel){dSel=d.dsel;renderDetail();return}
-  if(d.dctp){const[pid,s]=d.dctp.split('|'),c=ch(dSel),g=unnamed(c)?[c]:sib(c);g.forEach(x=>{if(s==='2')x.ctp2=pid;else x.ctp=pid});upd();toast(`ใส่ C.T.P. ช่อง ${s==='2'?'PVP':'PVE'} แล้ว`);return}
+  if(d.dctp){const[pid,s]=d.dctp.split('|'),c=ch(dSel),g=unnamed(c)?[c]:sib(c);g.forEach(x=>{if(s==='2')x.ctp2=pid;else{x.ctp=pid;x.pcLock=null;x.lock=true}});upd();toast(`ใส่ C.T.P. ช่อง ${s==='2'?'PVP':'PVE'} แล้ว`);return}
   if(d.slot2!==undefined){const c=ch(dSel),g=unnamed(c)?[c]:sib(c),on=d.slot2==='1';g.forEach(x=>{x.slot2=on;if(!on)x.ctp2=null});upd();toast(on?'ปลดล็อกช่อง PVP แล้ว':'ล็อกช่อง PVP กลับแล้ว');return}
   if(d.abdel){const[id,a]=d.abdel.split('|'),c=ch(id);c.ab=AB_(c).filter(y=>y!==a);upd();return}
   if(d.def){setDef(ch(d.def));upd();toast('ตั้งชุดหลักแล้ว')}
@@ -1114,11 +1122,11 @@ function renderDetail(){const c=ch(dSel);if(!c){closeDetail();return}
       </div></section>
     <section class="dsec"><h3>C.T.P.</h3><div class="dgrid">
       <div class="card" style="display:grid;gap:10px;align-content:start">
-        <div class="slotc"><div class="row" style="justify-content:space-between"><b>ช่อง 1 · PVE</b><span class="mut">ฟรี · ใช้คิด Alliance Battle</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp)}</select></div>
+        <div class="slotc"><div class="row" style="justify-content:space-between"><b>ช่อง 1 · PVE</b><span class="mut">ฟรี · ใช้คิด Alliance Battle</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(sib(c).find(x=>x.pcLock)||{}).pcLock||'';return`<select data-dpl="${c.id}" aria-label="ลำดับชิ้น"><option value="">ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)</option>${pcSorted(p).map((x,i)=>`<option value="${x.id}"${x.id===lk?' selected':''}>ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')}</select>`})()}${c.ctp&&c.lock?'<span class="mut" style="font-size:12px">🔒 เลือกเอง · Auto Equip จะไม่เปลี่ยน</span>':''}</div>
         <div class="slotc${c.slot2?'':' locked'}"><div class="row" style="justify-content:space-between"><b>ช่อง 2 · PVP</b>${c.slot2?'<button class="sm" data-slot2="0" title="ถ้ากดปลดผิด">ล็อกกลับ</button>':'<span class="mut">🔒 ปลดด้วย 1,000 เพชร</span>'}</div>
           ${c.slot2?`<select data-ctp2="${c.id}" aria-label="C.T.P. ช่อง PVP">${ctpOpts(c.ctp2)}</select>`:'<button class="pri" data-slot2="1">ปลดล็อกช่องนี้แล้วในเกม</button>'}</div>
-        <label class="mut">อยากใส่ (อันดับ 1–3 สำหรับจัดอัตโนมัติ)<div class="prefs">${[0,1,2].map(k=>`<select data-pref="${k}" data-id="${c.id}">${ctpOpts(c.prefs[k],'—')}</select>`).join('')}</div></label>
-        <label class="chk"><input type="checkbox" data-f="lock" data-id="${c.id}"${c.lock?' checked':''}> ล็อก C.T.P. ไม่ให้จัดอัตโนมัติย้าย</label></div>
+        <label class="mut">เหมาะกับ C.T.P. (1–2) สำหรับ Auto Equip · เลือกแค่ชนิด<div class="prefs" style="grid-template-columns:1fr 1fr">${(()=>{const g=sib(c),f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';return[[0,f1],[1,f2]].map(([k,v])=>`<select data-dfam="${k}" data-id="${c.id}">${famOpts(v).replace('— ยังไม่เลือก —',k?'— อันดับ 2 (ไม่บังคับ) —':'— อันดับ 1 —')}</select>`).join('')})()}</div></label>
+        <label class="chk"><input type="checkbox" data-f="lock" data-id="${c.id}"${c.lock?' checked':''}> เลือกเอง (Manual) · ไม่ให้ Auto Equip เปลี่ยน</label></div>
       <div class="card scroll"><table class="inv"><tr><th>คลัง C.T.P.</th><th>ใช้/มี</th><th>ใครใส่อยู่</th><th></th></tr>${inv||'<tr><td colspan="4" class="mut">ยังไม่มี C.T.P. ในคลัง เพิ่มได้ที่แท็บ C.T.P. ที่มี</td></tr>'}</table></div></div></section>
     <section class="dsec"><h3>อุปกรณ์</h3>${eqBox(c)}</section>
     <section class="dsec"><h3>ลงทีมในตาราง</h3><p class="mut" style="margin:0">${rounds.join(' · ')||'ยังไม่ได้ลงทีม'}</p></section>`;
@@ -1242,23 +1250,26 @@ function renderAuto(){const L=aGroups(),F=fams();
     todo.filter(x=>!aOnlyMissing||miss.includes(x)).map(({k,g,c,days})=>{const f=gFamAny(g);return`<div class="arow${f?'':' miss'}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน${!f&&(c.prefs||[]).some(Boolean)?' · ใช้ “C.T.P. ที่อยากใส่” เดิม':''}</span></div><select data-afam="${k}">${famOpts(f)}</select></div>`}).join('');
     $('aF').innerHTML=`<button id="aBack">‹ ย้อนกลับ</button><button class="pri" id="aRun">จัดอัตโนมัติ</button>`}
   else{$('aB').innerHTML=aRes;$('aF').innerHTML=`<button id="aBack">‹ แก้ไข</button><button class="pri" id="aDone">เสร็จ</button>`}}
-function runAuto(){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
-  const left={};S.ctps.forEach(p=>left[p.id]=p.count);const vars=[],L=aGroups();
+function autoEquip(all){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
+  const L=aGroups();
+  if(all)L.forEach(({g})=>g.forEach(x=>{x.lock=false;x.pcLock=null}));
+  const left={};S.ctps.forEach(p=>left[p.id]=p.count);const vars=[];
   for(const{g}of L){const lk=g.find(x=>x.lock);if(lk&&lk.ctp&&left[lk.ctp]!==undefined)left[lk.ctp]--}
+  const tiersOf=f=>S.ctps.filter(p=>famOf(p.name)===f).sort((a,b)=>tierOf(a.name)-tierOf(b.name)).map(p=>p.id);
   for(const{k,g,c,days}of L){if(g.some(x=>x.lock))continue;
-    const f=gFam(g);let opts=null;
-    if(f)opts=S.ctps.filter(p=>famOf(p.name)===f).sort((a,b)=>tierOf(a.name)-tierOf(b.name)).map(p=>p.id);
-    else{const pc=g.find(x=>(x.prefs||[]).some(Boolean));if(pc)opts=[...new Set(pc.prefs.filter(x=>x&&left[x]!==undefined))]}
-    if(!opts||!opts.length)continue;vars.push({k,g,c,days,opts})}
-  if(!vars.length)return'<p class="bad-t">ยังไม่มีตัวที่เลือกชนิด C.T.P. ไว้</p>';
-  // most days fielded first; each takes the best tier that still has a piece left
+    const f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';let opts=[];
+    if(f1)opts=tiersOf(f1);if(f2&&f2!==f1)opts=opts.concat(tiersOf(f2));
+    if(!opts.length)continue;vars.push({k,g,c,days,opts})}
+  if(!vars.length)return{n:0,none:0,html:'<p class="bad-t">ยังไม่มีตัวที่เลือกชนิด C.T.P. ไว้</p>'};
+  // most days fielded first; each takes the best tier of its 1st type, then of its 2nd type, that still has a piece left
   vars.sort((a,b)=>b.days.length-a.days.length);
   const got=vars.map(v=>{const o=v.opts.find(id=>left[id]>0)||null;if(o)left[o]--;v.g.forEach(x=>x.ctp=o);return o});
   upd();
   const over=Object.entries(left).filter(([,n])=>n<0).map(([id])=>ct(id)&&ct(id).name).filter(Boolean),none=got.filter(x=>!x).length;
-  return`<p style="margin:0 0 8px">จัดแล้ว ${vars.length} ตัว${none?` · <span class="bad-t">ไม่ได้ C.T.P. ${none} ตัว (ชิ้นหมด)</span>`:''}</p>`+
-    (over.length?`<p class="bad-t" style="margin:0 0 8px">ตัวที่ตันแล้วใช้ชิ้นเกินจำนวนที่มี: ${esc(over.join(', '))}</p>`:'')+
-    vars.map((v,i)=>{const p=ct(got[i]);return`<div class="arow${p?'':' miss'}">${av(v.c)}<div class="an"><b>${esc(v.c.name)}</b><span class="mut">ลง ${v.days.length} วัน</span></div><span>${p?ctpIcon(p.name,24)+esc(p.name):'ไม่ได้ C.T.P.'}</span></div>`}).join('')}
+  return{n:vars.length,none,html:`<p style="margin:0 0 8px">จัดแล้ว ${vars.length} ตัว${none?` · <span class="bad-t">ไม่ได้ C.T.P. ${none} ตัว (ชิ้นหมด)</span>`:''}</p>`+
+    (over.length?`<p class="bad-t" style="margin:0 0 8px">ตัวที่เลือกเองใช้ชิ้นเกินจำนวนที่มี: ${esc(over.join(', '))}</p>`:'')+
+    vars.map((v,i)=>{const p=ct(got[i]);return`<div class="arow${p?'':' miss'}">${av(v.c)}<div class="an"><b>${esc(v.c.name)}</b><span class="mut">ลง ${v.days.length} วัน</span></div><span>${p?ctpIcon(p.name,24)+esc(p.name):'ไม่ได้ C.T.P.'}</span></div>`}).join('')}}
+const runAuto=()=>autoEquip(false).html;
 $('auto').onclick=()=>{aStep=1;aRes='';$('aovl').classList.remove('hide');renderAuto()};
 const closeAuto=()=>{$('aovl').classList.add('hide');renderAll()};
 $('aX').onclick=closeAuto;$('aovl').addEventListener('click',e=>{if(e.target.id==='aovl')return closeAuto();const t=e.target.closest('button');if(!t)return;
