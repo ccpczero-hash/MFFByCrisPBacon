@@ -2297,6 +2297,7 @@ getJSON('roster.json').then(async list=>{
     const o=LDRFX[c.name+'|'+c.uni];if(!o)return;
     if(o.lead){const K=SKL(c,'lead');if(!K.lines.length)o.lead.forEach(([to,eff])=>K.lines.push({src:'',eff,to}))}});S.mig40=1;save()}
   if(!S.mig41){S.chars.forEach(c=>{const o=LDRFX[c.name+'|'+c.uni];if(!o||!o.sup)return;const K=SKL(c,'sup');if(!K.lines.some(l=>l.src==='t1'))o.sup.forEach(([to,eff])=>K.lines.push({src:'t1',eff,to}));syncSup(c)});S.mig41=1;save()}
+  if(!S.mig42){const F={"Mephisto": "C.T.P. of Competition", "Odin": "C.T.P. of Competition", "Hulk": "C.T.P. of Competition", "Scarlet Witch": "C.T.P. of Competition", "Luna Snow": "C.T.P. of Competition", "Green Goblin": "C.T.P. of Competition", "Hades (Pluto)": "C.T.P. of Competition", "Jean Grey": "C.T.P. of Competition", "Sister Grimm": "C.T.P. of Competition", "Annihilus": "C.T.P. of Competition", "Crystal": "C.T.P. of Competition", "Ms. Marvel (Kamala Khan)": "C.T.P. of Competition", "Spider-Man (Miles Morales)": "C.T.P. of Competition", "Storm": "C.T.P. of Rage", "Thor": "C.T.P. of Rage", "Deathbird": "C.T.P. of Rage", "Doctor Strange": "C.T.P. of Rage", "Ares": "C.T.P. of Rage", "Loki": "C.T.P. of Rage", "Magneto": "C.T.P. of Rage", "Bullseye": "C.T.P. of Rage", "Apocalypse": "C.T.P. of Rage", "Gladiator": "C.T.P. of Rage", "Hellstorm": "C.T.P. of Rage", "Winter Soldier": "C.T.P. of Rage"};S.chars.forEach(c=>{if(F[c.name])c.fam=F[c.name]});S.mig42=1;save()}
   
   save();renderAll();
 }).catch(e=>{console.error(e);toast('โหลดรูปตัวละครไม่สำเร็จ: '+(e&&e.message||e)+' · ลองรีเฟรชหน้า')});
