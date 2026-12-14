@@ -408,6 +408,8 @@ function check(i){
       if(!el.ok){bad.add(m+k);msgs.push(`${label(c)}: เอฟเฟกต์ซัพพอร์ต (Applies to: ${el.need}) ไม่ส่งผลต่อตัวละครในทีม ${m==='e'?'Extreme':'Legend'}`)}})}
   for(const key in seen){const g=seen[key];if(g.length>1){g.forEach(x=>bad.add(x[0]));msgs.push(`${g[0][1].name} ถูกใช้ซ้ำในรอบเดียวกัน`)}
     const c=g[0][1];if(c.ctp&&ct(c.ctp))(use[c.ctp]=use[c.ctp]||[]).push(g[0][0])}
+  for(const m of(r.abi?['e']:['e','l'])){const seenF={};r[m].s.forEach((id,k)=>{const c=ch(id);if(!c)return;const x=sib(c).find(y=>y.ctp&&ct(y.ctp));if(!x)return;const f=famOf(ct(x.ctp).name).replace(/^C\.T\.P\. of /,'');if(!SUPF.includes(f))return;(seenF[f]=seenF[f]||[]).push([m+k,c])});
+    for(const f in seenF)if(seenF[f].length>1){seenF[f].forEach(x=>bad.add(x[0]));msgs.push(`C.T.P. ${f} ซ้ำในทีม ${m==='e'?'Extreme':'Legend'} (${seenF[f].map(x=>x[1].name).join(', ')}) ทำงานได้ชิ้นเดียว`)}}
   {const H=ctpHolders();for(const cid in use){const p=ct(cid),n=(H[cid]||new Set()).size;if(n>p.count){use[cid].forEach(x=>bad.add(x));msgs.push(`${p.name} มี ${n} ตัวใส่อยู่ในแผน แต่มี ${p.count} ชิ้น (1 ชิ้นใส่ได้ตัวเดียว)`)}}}
   return{bad,msgs,use};
 }
@@ -1266,6 +1268,10 @@ function renderAuto(){const L=aGroups(),F=fams();
     todo.filter(x=>!aOnlyMissing||miss.includes(x)).map(({k,g,c,days})=>{const f=gFamAny(g);return`<div class="arow${f?'':' miss'}">${av(c)}<div class="an"><b>${esc(c.name)}</b><span class="mut">ลง ${days.length} วัน${!f&&(c.prefs||[]).some(Boolean)?' · ใช้ “C.T.P. ที่อยากใส่” เดิม':''}</span></div><select data-afam="${k}">${famOpts(f)}</select></div>`}).join('');
     $('aF').innerHTML=`<button id="aBack">‹ ย้อนกลับ</button><button class="pri" id="aRun">จัดอัตโนมัติ</button>`}
   else{$('aB').innerHTML=aRes;$('aF').innerHTML=`<button id="aBack">‹ แก้ไข</button><button class="pri" id="aDone">เสร็จ</button>`}}
+
+const SUPF=['Liberation','Insight','Ascent'];
+// every team in the plan: ABI rounds have one team, other rounds Extreme + Legend
+function teamsOf(){const T=[];S.rounds.forEach((r,i)=>(r.abi?['e']:['e','l']).forEach(m=>T.push({id:i+m,i,m,ks:new Set(r[m].s.map(ch).filter(Boolean).map(hk))})));return T}
 function autoEquip(all){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
   const L=aGroups();
   if(all)L.forEach(({g})=>g.forEach(x=>{x.lock=false;x.pcLock=null}));
@@ -1277,9 +1283,23 @@ function autoEquip(all){ // gear is permanent: one piece belongs to one characte
     if(f1)opts=tiersOf(f1);if(f2&&f2!==f1)opts=opts.concat(tiersOf(f2));
     if(!opts.length)continue;vars.push({k,g,c,days,opts})}
   if(!vars.length)return{n:0,none:0,html:'<p class="bad-t">ยังไม่มีตัวที่เลือกชนิด C.T.P. ไว้</p>'};
-  // most days fielded first; each takes the best tier of its 1st type, then of its 2nd type, that still has a piece left
+  // support gear (Liberation / Insight / Ascent): only one piece of each kind works per team, so never give two to the same team
+  const teams=teamsOf(),tk={};L.forEach(({k})=>tk[k]=teams.filter(t=>t.ks.has(k)).map(t=>t.id));
+  const used={};teams.forEach(t=>used[t.id]={});
+  const famSup=id=>{const p=ct(id);if(!p)return'';const f=famOf(p.name).replace(/^C\.T\.P\. of /,'');return SUPF.includes(f)?f:''};
+  L.forEach(({k,g})=>{const lk=g.find(x=>x.lock);const f=lk&&famSup(lk.ctp);if(f)tk[k].forEach(t=>used[t][f]=(used[t][f]||0)+1)});
+  // most days fielded first; each takes the best tier of its 1st type, then its 2nd type, that still has a piece left and does not clash
   vars.sort((a,b)=>b.days.length-a.days.length);
-  const got=vars.map(v=>{const o=v.opts.find(id=>left[id]>0)||null;if(o)left[o]--;v.g.forEach(x=>x.ctp=o);return o});
+  let best=Infinity,bestA=null,nodes=0;const cur=[];
+  const dfs=(i,cost)=>{if(cost>=best||++nodes>300000)return;if(i===vars.length){best=cost;bestA=cur.slice();return}
+    const v=vars[i],w=v.days.length,T=tk[v.k];
+    v.opts.concat([null]).forEach((o,j)=>{const f=o&&famSup(o);
+      if(o&&!(left[o]>0))return;if(f&&T.some(t=>used[t][f]))return;
+      if(o)left[o]--;if(f)T.forEach(t=>used[t][f]=(used[t][f]||0)+1);cur[i]=o;
+      dfs(i+1,cost+(o?j:12)*w);
+      if(o)left[o]++;if(f)T.forEach(t=>used[t][f]--)})};
+  dfs(0,0);
+  const got=bestA||vars.map(()=>null);got.forEach((o,i)=>{if(o)left[o]--;vars[i].g.forEach(x=>x.ctp=o)});
   upd();
   const over=Object.entries(left).filter(([,n])=>n<0).map(([id])=>ct(id)&&ct(id).name).filter(Boolean),none=got.filter(x=>!x).length;
   return{n:vars.length,none,html:`<p style="margin:0 0 8px">จัดแล้ว ${vars.length} ตัว${none?` · <span class="bad-t">ไม่ได้ C.T.P. ${none} ตัว (ชิ้นหมด)</span>`:''}</p>`+
