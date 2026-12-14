@@ -148,12 +148,12 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .arow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}
 .arow>select{grid-column:1/-1}.arow.on{border-color:var(--gold)}.arow.miss{border-color:var(--bad)}.arow .an{display:grid;min-width:0}.arow .an b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arow img,.arow .ph{width:44px;height:44px}.bad-t{color:var(--bad)}
-.ust{width:100%;border-collapse:collapse;font-size:14px}.ust th,.ust td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.ust{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;min-width:560px}.ust th:nth-child(1){width:34%}.ust th:nth-child(2){width:24%}.ust th:nth-child(n+3){width:10.5%}.ust td:first-child{overflow:hidden;text-overflow:ellipsis}.ust th,.ust td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 .ust td:first-child,.ust th:first-child{text-align:start}.ust td:first-child img,.ust td:first-child .ph{width:28px;height:28px;vertical-align:middle;border-radius:6px}
 .ush{min-height:30px;padding:0 8px;background:none;border:0;font-weight:700;color:#cfe6ff}.ush.on{color:var(--acc)}.usn{color:var(--mut);display:inline-block;min-width:26px}
 .ust .tot{color:var(--ok);font-weight:700}.ust tr.dim td{opacity:.5}.ctpc{font-weight:700}.ctpc.tb{color:#ffc93c}.ctpc.tm{color:#c7a6ff}.ctpc.tn{color:#9fc0e6}
 .usr{cursor:pointer}.usdr td{text-align:start!important;white-space:normal!important;background:var(--deep)}.usd{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0}.usd b{min-width:84px;font-size:13px}
-.usc{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.cx{color:#ff7a7a}.cl{color:#b89cff}.ci{color:#5fb8ff}
+.usc{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.ust .usx{color:#ff7a7a}.ust .usl{color:#b89cff}.ust .usi{color:#5fb8ff}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -919,13 +919,14 @@ function isoBox(c){const e=EQ(c),id=c.id,o=isoData(e),cost=['',100,200],i=isoTab
 let ctpEd=null;
 function OPT(p){const o=p.opt||(p.opt={});o.y=o.y||[{n:'',t:['','','']},{n:'',t:['','','']}];o.o=o.o||{n:'',k:3,t:['','','']};
   if(o.o.t.length!==o.o.k){o.o.t=Array.from({length:o.o.k},(_,i)=>o.o.t[i]||'')}
+  o.o.v=o.o.v||1;o.o.n2=o.o.n2||'';if(!o.o.t2||o.o.t2.length!==o.o.k)o.o.t2=Array.from({length:o.o.k},(_,i)=>(o.o.t2||[])[i]||'');
   const yid=[];o.y.forEach((y,a)=>y.t.forEach((_,b)=>yid.push(a+'.'+b)));
   if(!o.yr||o.yr.length!==yid.length||!yid.every(x=>o.yr.includes(x)))o.yr=[2,1,0].flatMap(b=>[0,1].map(a=>a+'.'+b));
   const oid=o.o.t.map((_,i)=>String(i));if(!o.or||o.or.length!==oid.length||!oid.every(x=>o.or.includes(x)))o.or=oid.slice().reverse();
   o.pc=o.pc||[];while(o.pc.length<p.count)o.pc.push({id:uid(),y:'',o:''});if(o.pc.length>p.count)o.pc.length=p.count;
   o.mode=o.mode||'sum';return o}
 const yName=(o,id)=>{if(id==='')return'—';const[a,b]=id.split('.');const y=o.y[a];return`${y.n||('แสด '+(+a+1))} ขั้น ${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
-const oName=(o,id)=>{if(id==='')return'—';return`${o.o.n||'ส้ม'} ขั้น ${+id+1}${o.o.t[id]?' ('+o.o.t[id]+')':''}`};
+const oName=(o,id)=>{if(id==='')return'—';const two=o.o.v===2,a=o.o.t[id],b=two?(o.o.t2||[])[id]:'';return`${o.o.n||'ส้ม'}${two?' + '+(o.o.n2||'ค่า 2'):''} ขั้น ${+id+1}${a||b?' ('+[a,b].filter(Boolean).join(' / ')+')':''}`};
 function pcScore(o,pc){const yr=pc.y===''?o.yr.length:o.yr.indexOf(pc.y),or=pc.o===''?o.or.length:o.or.indexOf(pc.o),ny=o.yr.length,no=o.or.length;
   return o.mode==='y'?yr*100+or:o.mode==='o'?or*100+yr:yr/ny+or/no}
 function pcSorted(p){const o=OPT(p);return o.pc.slice().sort((a,b)=>pcScore(o,a)-pcScore(o,b))}
@@ -945,7 +946,9 @@ function ctpEditor(p){const o=OPT(p),id=p.id;
   const oOpts=sel=>`<option value="">— ส้ม —</option>`+o.or.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(oName(o,x))}</option>`).join('');
   return`<div class="ctped">
   <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4>${o.y.map((y,a)=>`<div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
-  <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div></div>
+  <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><span class="mut">จำนวนค่า</span><select data-oov="${id}" style="width:auto;min-height:32px">${[1,2].map(v=>`<option value="${v}"${o.o.v===v?' selected':''}>${v} ค่า</option>`).join('')}</select>${o.o.v===2?'<span class="mut" style="font-size:12px">ทั้ง 2 ค่าได้ขั้นเดียวกันเสมอ</span>':''}</div>
+  <div class="optrow"><input type="text" placeholder="ค่า 1 เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div>
+  ${o.o.v===2?`<div class="optrow"><input type="text" placeholder="ค่า 2" data-oon2="${id}" value="${esc(o.o.n2)}"></div><div class="optrow">${o.o.t2.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot2="${id}|${i}" value="${esc(v)}">`).join('')}</div>`:''}</div>
   <div class="rkg"><div><h4 class="ty">อันดับสีแสด (บน = ดีที่สุด)</h4>${rank(o.yr,yName,'y')}</div><div><h4 class="to">อันดับสีส้ม (บน = ดีที่สุด)</h4>${rank(o.or,oName,'o')}</div></div>
   <label class="mut">จัดอันดับชิ้นโดย <select data-omode="${id}" style="width:auto">${[['sum','ดูทั้งสองส่วนรวมกัน'],['y','สีแสดก่อน แล้วค่อยสีส้ม'],['o','สีส้มก่อน แล้วค่อยสีแสด']].map(([k,t])=>`<option value="${k}"${o.mode===k?' selected':''}>${t}</option>`).join('')}</select></label>
   <h4>ชิ้นที่มี (${p.count} ชิ้น) · ใส่ว่าแต่ละชิ้นได้ออฟชั่นอะไร</h4>
@@ -980,9 +983,9 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   const chips=(L,t,c)=>L.length?`<div class="usd"><b class="${c}">${t} ${L.length} วัน</b>${L.map(x=>`<span class="usc ${c}" title="${esc(x.uni||'')}">รอบ ${x.i+1}${x.pos===1?' · ลีด':''}</span>`).join('')}</div>`:'';
   const total={abx:0,abl:0,abi:0};rows.forEach(r=>{total.abx+=r.abx;total.abl+=r.abl;total.abi+=r.abi});
   T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>{const op=usDet||usOpen.has(r.h);
-    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="cx">${r.abx||'-'}</td><td class="cl">${r.abl||'-'}</td><td class="ci">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
-    (op?`<tr class="usdr"><td colspan="6">${chips(r.o.abx,'ABX','cx')}${chips(r.o.abl,'ABL','cl')}${chips(r.o.abi,'ABI','ci')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="cx">${total.abx}</td><td class="cl">${total.abl}</td><td class="ci">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
+    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="usx">${r.abx||'-'}</td><td class="usl">${r.abl||'-'}</td><td class="usi">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
+    (op?`<tr class="usdr"><td colspan="6">${chips(r.o.abx,'ABX','usx')}${chips(r.o.abl,'ABL','usl')}${chips(r.o.abi,'ABI','usi')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
+  <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="usx">${total.abx}</td><td class="usl">${total.abl}</td><td class="usi">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
   const tg=$('usDet');if(tg)tg.checked=usDet}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-uso]');if(!r||e.target.closest('[data-us]'))return;const h=r.dataset.uso;usOpen.has(h)?usOpen.delete(h):usOpen.add(h);renderUsage()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-usf]');if(!b)return;usFam=b.dataset.usf;usFamPick=true;renderUsage()});
@@ -1037,6 +1040,9 @@ document.addEventListener('change',e=>{
   if(d.oyn){const[id,a]=d.oyn.split('|');OPT(ct(id)).y[a].n=t.value.trim();return upd()}
   if(d.oyt){const[id,a,b]=d.oyt.split('|');OPT(ct(id)).y[a].t[b]=t.value.trim();return upd()}
   if(d.oon){OPT(ct(d.oon)).o.n=t.value.trim();return upd()}
+  if(d.oon2){OPT(ct(d.oon2)).o.n2=t.value.trim();return upd()}
+  if(d.oot2){const[id,i]=d.oot2.split('|');OPT(ct(id)).o.t2[i]=t.value.trim();return upd()}
+  if(d.oov){OPT(ct(d.oov)).o.v=+t.value;return upd()}
   if(d.oot){const[id,i]=d.oot.split('|');OPT(ct(id)).o.t[i]=t.value.trim();return upd()}
   if(d.ook){const o=OPT(ct(d.ook));o.o.k=+t.value;o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
   if(d.omode){OPT(ct(d.omode)).mode=t.value;return upd()}
@@ -2359,6 +2365,7 @@ getJSON('roster.json').then(async list=>{
   if(!S.mig42){const F={"Mephisto": "C.T.P. of Competition", "Odin": "C.T.P. of Competition", "Hulk": "C.T.P. of Competition", "Scarlet Witch": "C.T.P. of Competition", "Luna Snow": "C.T.P. of Competition", "Green Goblin": "C.T.P. of Competition", "Hades (Pluto)": "C.T.P. of Competition", "Jean Grey": "C.T.P. of Competition", "Sister Grimm": "C.T.P. of Competition", "Annihilus": "C.T.P. of Competition", "Crystal": "C.T.P. of Competition", "Ms. Marvel (Kamala Khan)": "C.T.P. of Competition", "Spider-Man (Miles Morales)": "C.T.P. of Competition", "Storm": "C.T.P. of Rage", "Thor": "C.T.P. of Rage", "Deathbird": "C.T.P. of Rage", "Doctor Strange": "C.T.P. of Rage", "Ares": "C.T.P. of Rage", "Loki": "C.T.P. of Rage", "Magneto": "C.T.P. of Rage", "Bullseye": "C.T.P. of Rage", "Apocalypse": "C.T.P. of Rage", "Gladiator": "C.T.P. of Rage", "Hellstorm": "C.T.P. of Rage", "Winter Soldier": "C.T.P. of Rage"};S.chars.forEach(c=>{if(F[c.name])c.fam=F[c.name]});S.mig42=1;save()}
   // newest uniforms become the default once; a later manual change of default is kept
   if(!S.mig43){[901,902].forEach(ref=>{const c=S.chars.find(x=>x.ref===ref);if(c)setDef(c)});S.mig43=1;save()}
+  if(!S.mig44){S.ctps.forEach(p=>{if(/C\.T\.P\. of Rage$/.test(p.name)){const o=OPT(p);if(o.o.v!==2)o.o.v=2;OPT(p)}});S.mig44=1;save()}
   
   save();renderAll();
 }).catch(e=>{console.error(e);toast('โหลดรูปตัวละครไม่สำเร็จ: '+(e&&e.message||e)+' · ลองรีเฟรชหน้า')});
