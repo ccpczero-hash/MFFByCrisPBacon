@@ -157,7 +157,8 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .usc{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.ust .usx{color:#ff7a7a}.ust .usl{color:#b89cff}.ust .usi{color:#5fb8ff}
 .rnums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:10px 0 14px}.rn{min-height:40px;padding:0;font-weight:700}.rn.on{background:linear-gradient(#26b4ff,#0a86f0);color:#fff;border-color:#7fd0ff}
 .rn.now{box-shadow:inset 0 -3px 0 var(--gold)}.rn.bad{border-color:var(--bad);color:#ffb3bb}.rn.bad.on{color:#fff}
-#v-plan>.row button.on{outline:2px solid #7fd0ff}
+.pvbtns button.on{outline:2px solid #7fd0ff}
+.pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;max-width:520px}.pvbtns button{white-space:nowrap;min-width:0;padding:0 10px}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -183,11 +184,9 @@ button:hover{filter:brightness(1.12)}
 <section class="band" id="v-plan">
   <div class="row" style="justify-content:space-between">
     <h2 id="todayTitle">วันนี้</h2>
-    <div class="row">
-      <label class="mut">วันที่เริ่มรอบ 1 <input type="date" id="startDate" style="width:auto"></label>
-      <button id="pvTeam">จัดทีม</button>
-      <button class="pri" id="auto">จัด C.T.P. อัตโนมัติ</button>
-    </div>
+    <label class="mut">วันที่เริ่มรอบ 1 <input type="date" id="startDate" style="width:auto"></label>
+  </div>
+  <div class="pvbtns"><button id="pvTeam">จัดทีม</button><button class="pri" id="auto">จัด C.T.P. อัตโนมัติ</button>
   </div>
   <div id="pv-today"><div class="today" id="today"></div></div>
   <div id="pv-team" class="hide">
