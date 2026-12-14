@@ -174,7 +174,51 @@ button:hover{filter:brightness(1.12)}
 .hide{display:none}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.slots{gap:6px}.av{width:48px;height:48px}.md{grid-template-columns:minmax(0,1fr)}}
+
+/* opening logo animation */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background-color:#0d0e12;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:32px 32px;transition:opacity .45s ease,visibility .45s}
+#splash.out{opacity:0;visibility:hidden}
+.splogo{width:min(560px,92vw);height:auto;overflow:visible}
+.spm{font:700 150px 'Chakra Petch','Arial Black',Arial,sans-serif;letter-spacing:4px}
+.spp{font:700 64px 'Chakra Petch','Arial Black',Arial,sans-serif;letter-spacing:10px}
+.spby text{font:600 24px 'Bai Jamjuree',Arial,sans-serif;fill:#d9dde3;letter-spacing:2px}
+.sphex polygon{stroke-dasharray:1100;stroke-dashoffset:1100;animation:spDraw .9s ease-out .05s forwards}.sphex polygon+polygon{animation-delay:.25s}
+.spbars rect{transform-box:fill-box;transform-origin:center;transform:scaleX(0);animation:spBar .45s ease-out 1.05s forwards}
+.spmf{opacity:0;transform-origin:300px 130px;animation:spIn .7s cubic-bezier(.2,1.4,.4,1) .15s forwards}
+.spsh{animation:spSh .9s ease-in-out .85s forwards}
+.spp{clip-path:inset(0 100% 0 0);animation:spWipe .55s ease-out .75s forwards}
+.spby{opacity:0;animation:spFade .5s ease-out 1.25s forwards}
+@keyframes spIn{0%{opacity:0;transform:scale(1.6)}100%{opacity:1;transform:scale(1)}}
+@keyframes spSh{to{transform:translateX(820px) skewX(-20deg)}}
+@keyframes spWipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spBar{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;opacity:1!important;clip-path:none!important}}
 </style></head><body>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 600 360" class="splogo" role="img" aria-label="MFF Planner by CrisPBacon">
+<defs>
+ <linearGradient id="spChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".44" stop-color="#dfe3ea"/><stop offset=".5" stop-color="#7f8691"/><stop offset=".72" stop-color="#c8cdd6"/><stop offset="1" stop-color="#f6f7f9"/></linearGradient>
+ <linearGradient id="spPurp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a35ff"/><stop offset=".46" stop-color="#b072ff"/><stop offset=".5" stop-color="#4b179e"/><stop offset="1" stop-color="#24083f"/></linearGradient>
+ <linearGradient id="spShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="spClip"><text x="300" y="170" text-anchor="middle" class="spm">MFF</text></clipPath>
+</defs>
+<g class="sphex" fill="none" stroke-linejoin="round">
+  <polygon points="300,18 452,106 452,282 300,370 148,282 148,106" stroke="#8a3cff" stroke-width="3"/>
+  <polygon points="300,40 433,117 433,271 300,348 167,271 167,117" stroke="#c9ced6" stroke-width="1.5" opacity=".55"/>
+</g>
+<g class="spbars"><rect x="20" y="186" width="150" height="4" fill="#8a3cff"/><rect x="430" y="186" width="150" height="4" fill="#8a3cff"/><rect x="60" y="196" width="90" height="2" fill="#c9ced6"/><rect x="450" y="196" width="90" height="2" fill="#c9ced6"/></g>
+<text class="spm spmf" x="300" y="170" text-anchor="middle" fill="url(#spChrome)" stroke="#4d535c" stroke-width="6" paint-order="stroke">MFF</text>
+<g clip-path="url(#spClip)"><rect class="spsh" x="-220" y="40" width="160" height="160" fill="url(#spShine)" transform="skewX(-20)"/></g>
+<text class="spp" x="300" y="248" text-anchor="middle" fill="url(#spPurp)" stroke="#e6e9ee" stroke-width="3.5" paint-order="stroke">PLANNER</text>
+<g class="spby"><path d="M178 286 H252 M348 286 H422" stroke="#8a3cff" stroke-width="2"/><text x="300" y="293" text-anchor="middle">by CrisPBacon</text></g>
+</svg></div>
+<script>
+// opening logo: hide after the animation or on tap
+(function(){const sp=document.getElementById('splash');if(!sp)return;const end=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),600)};
+  sp.addEventListener('click',end);setTimeout(end,matchMedia('(prefers-reduced-motion: reduce)').matches?700:2400)})();
+</script>
+
 <div class="top">
   <h1>Alliance Battle · ตัวจัดทีมและ C.T.P.</h1>
   <p>วางทีม Extreme และ Legend ครบ 28 รอบ แล้วเช็กว่า C.T.P. ชิ้นไหนมีคนใส่เกินจำนวนที่มี</p>
