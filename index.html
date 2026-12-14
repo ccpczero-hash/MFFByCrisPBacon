@@ -199,7 +199,7 @@ button:hover{filter:brightness(1.12)}
 <section class="band hide" id="v-dash">
   <h2>แดชบอร์ด</h2>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
-  <div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
+  <div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
 </section>
 
 <section class="band hide" id="v-chars">
@@ -953,13 +953,19 @@ function renderCtp(){
 }
 
 // dashboard: character usage summary (ABX / ABL / ABI days per character, like a usage sheet)
-let usSort={k:'tot',d:-1},usOpen=new Set(),usDet=false;
+let usSort={k:'tot',d:-1},usOpen=new Set(),usDet=false,usFam=null,usFamPick=false;
 function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c).find(x=>x.def)||c,abx:[],abl:[],abi:[],days:new Set()});
   S.rounds.forEach((r,i)=>{const seen=new Set();const put=(id,k,pos)=>{const c=ch(id);if(!c)return;const h=hk(c);if(seen.has(h+k))return;seen.add(h+k);const o=G[h]||(G[h]=mk(c));o[k].push({i,pos,uni:c.uni});o.days.add(i)};
     if(r.abi)r.e.s.forEach((id,k)=>put(id,'abi',k));else{r.e.s.forEach((id,k)=>put(id,'abx',k));r.l.s.forEach((id,k)=>put(id,'abl',k))}});
   if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam){const h=hk(c);if(!G[h])G[h]=mk(c)}});
   const ctpN=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));return x?ct(x.ctp).name:(sib(c).find(y=>y.fam)||{}).fam||''};
-  const rows=Object.entries(G).map(([h,o])=>({h,o,c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx.length,abl:o.abl.length,abi:o.abi.length,tot:o.days.size}));
+  const all=Object.entries(G).map(([h,o])=>({h,o,c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx.length,abl:o.abl.length,abi:o.abi.length,tot:o.days.size}));
+  // pick one gear family at a time; characters without gear sit in their own "ไม่ระบุ" tab
+  const famK=r=>r.ctp?famOf(r.ctp).replace(/^C\.T\.P\. of /,''):'';all.forEach(r=>r.fk=famK(r));
+  const FK=[...new Set(all.map(r=>r.fk).filter(Boolean))].sort();if(all.some(r=>!r.fk))FK.push('');
+  if(!usFamPick||!FK.includes(usFam))usFam=FK[0]??'';
+  $('usTabs').innerHTML=FK.map(f=>`<button class="chip${f===usFam?' on':''}" data-usf="${esc(f)}" aria-pressed="${f===usFam}">${f?esc(f):'ไม่ระบุ'} <small>(${all.filter(r=>r.fk===f&&r.tot).length})</small></button>`).join('');
+  const rows=all.filter(r=>r.fk===usFam);
   const k=usSort.k,d=usSort.d;rows.sort((a,b)=>{const x=a[k],y=b[k];return(typeof x==='number'?(x-y):String(x).localeCompare(String(y)))*d||b.tot-a.tot||a.name.localeCompare(b.name)});
   const H=[['name','ชื่อ'],['ctp','C.T.P.'],['abx','ABX'],['abl','ABL'],['abi','ABI'],['tot','รวม (วัน)']];
   const cls=n=>/^Brilliant/.test(n)?'tb':/^Mighty/.test(n)?'tm':n?'tn':'';
@@ -972,6 +978,7 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="cx">${total.abx}</td><td class="cl">${total.abl}</td><td class="ci">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
   const tg=$('usDet');if(tg)tg.checked=usDet}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-uso]');if(!r||e.target.closest('[data-us]'))return;const h=r.dataset.uso;usOpen.has(h)?usOpen.delete(h):usOpen.add(h);renderUsage()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-usf]');if(!b)return;usFam=b.dataset.usf;usFamPick=true;renderUsage()});
 document.addEventListener('change',e=>{if(e.target.id==='usDet'){usDet=e.target.checked;renderUsage()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(!b)return;const k=b.dataset.us;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'||k==='ctp'?1:-1};renderUsage()});
 document.addEventListener('change',e=>{if(e.target.id==='usAll')renderUsage()});
