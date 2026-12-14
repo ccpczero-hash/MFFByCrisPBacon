@@ -152,6 +152,8 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .ust td:first-child,.ust th:first-child{text-align:start}.ust td:first-child img,.ust td:first-child .ph{width:28px;height:28px;vertical-align:middle;border-radius:6px}
 .ush{min-height:30px;padding:0 8px;background:none;border:0;font-weight:700;color:#cfe6ff}.ush.on{color:var(--acc)}.usn{color:var(--mut);display:inline-block;min-width:26px}
 .ust .tot{color:var(--ok);font-weight:700}.ust tr.dim td{opacity:.5}.ctpc{font-weight:700}.ctpc.tb{color:#ffc93c}.ctpc.tm{color:#c7a6ff}.ctpc.tn{color:#9fc0e6}
+.usr{cursor:pointer}.usdr td{text-align:start!important;white-space:normal!important;background:var(--deep)}.usd{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0}.usd b{min-width:84px;font-size:13px}
+.usc{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.cx{color:#ff7a7a}.cl{color:#b89cff}.ci{color:#5fb8ff}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -196,7 +198,7 @@ button:hover{filter:brightness(1.12)}
 
 <section class="band hide" id="v-dash">
   <h2>แดชบอร์ด</h2>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
   <div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
 </section>
 
@@ -951,19 +953,26 @@ function renderCtp(){
 }
 
 // dashboard: character usage summary (ABX / ABL / ABI days per character, like a usage sheet)
-let usSort={k:'tot',d:-1};
-function renderUsage(){const T=$('usT');if(!T)return;const G={};
-  const add=(c,k)=>{const h=hk(c),o=G[h]||(G[h]={c:sib(c).find(x=>x.def)||c,abx:new Set(),abl:new Set(),abi:new Set(),days:new Set()});o[k].add(o.days.size+'');};
-  S.rounds.forEach((r,i)=>{const seen=new Set();const put=(id,k)=>{const c=ch(id);if(!c)return;const h=hk(c),key=h+k;if(seen.has(key))return;seen.add(key);const o=G[h]||(G[h]={c:sib(c).find(x=>x.def)||c,abx:0,abl:0,abi:0,days:new Set()});o[k]++;o.days.add(i)};
-    if(r.abi)r.e.s.forEach(id=>put(id,'abi'));else{r.e.s.forEach(id=>put(id,'abx'));r.l.s.forEach(id=>put(id,'abl'))}});
-  if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam){const h=hk(c);if(!G[h])G[h]={c:sib(c).find(x=>x.def)||c,abx:0,abl:0,abi:0,days:new Set()}}});
+let usSort={k:'tot',d:-1},usOpen=new Set(),usDet=false;
+function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c).find(x=>x.def)||c,abx:[],abl:[],abi:[],days:new Set()});
+  S.rounds.forEach((r,i)=>{const seen=new Set();const put=(id,k,pos)=>{const c=ch(id);if(!c)return;const h=hk(c);if(seen.has(h+k))return;seen.add(h+k);const o=G[h]||(G[h]=mk(c));o[k].push({i,pos,uni:c.uni});o.days.add(i)};
+    if(r.abi)r.e.s.forEach((id,k)=>put(id,'abi',k));else{r.e.s.forEach((id,k)=>put(id,'abx',k));r.l.s.forEach((id,k)=>put(id,'abl',k))}});
+  if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam){const h=hk(c);if(!G[h])G[h]=mk(c)}});
   const ctpN=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));return x?ct(x.ctp).name:(sib(c).find(y=>y.fam)||{}).fam||''};
-  const rows=Object.values(G).map(o=>({c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx||0,abl:o.abl||0,abi:o.abi||0,tot:o.days.size}));
+  const rows=Object.entries(G).map(([h,o])=>({h,o,c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx.length,abl:o.abl.length,abi:o.abi.length,tot:o.days.size}));
   const k=usSort.k,d=usSort.d;rows.sort((a,b)=>{const x=a[k],y=b[k];return(typeof x==='number'?(x-y):String(x).localeCompare(String(y)))*d||b.tot-a.tot||a.name.localeCompare(b.name)});
   const H=[['name','ชื่อ'],['ctp','C.T.P.'],['abx','ABX'],['abl','ABL'],['abi','ABI'],['tot','รวม (วัน)']];
   const cls=n=>/^Brilliant/.test(n)?'tb':/^Mighty/.test(n)?'tm':n?'tn':'';
-  T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.tot?'':'dim'}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)}</td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}</td><td>${r.abx||'-'}</td><td>${r.abl||'-'}</td><td>${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
-  <tfoot><tr><td colspan="6" class="mut">ทั้งหมด ${rows.filter(r=>r.tot).length} ตัวที่ลงทีม · กดหัวคอลัมน์เพื่อเรียง</td></tr></tfoot>`}
+  const POS=['ช่อง 1','ลีด','ช่อง 3'];
+  const chips=(L,t,c)=>L.length?`<div class="usd"><b class="${c}">${t} ${L.length} วัน</b>${L.map(x=>`<span class="usc ${c}" title="${esc(x.uni||'')}">รอบ ${x.i+1}${x.pos===1?' · ลีด':''}</span>`).join('')}</div>`:'';
+  const total={abx:0,abl:0,abi:0};rows.forEach(r=>{total.abx+=r.abx;total.abl+=r.abl;total.abi+=r.abi});
+  T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>{const op=usDet||usOpen.has(r.h);
+    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}</td><td class="cx">${r.abx||'-'}</td><td class="cl">${r.abl||'-'}</td><td class="ci">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
+    (op?`<tr class="usdr"><td colspan="6">${chips(r.o.abx,'ABX','cx')}${chips(r.o.abl,'ABL','cl')}${chips(r.o.abi,'ABI','ci')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
+  <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="cx">${total.abx}</td><td class="cl">${total.abl}</td><td class="ci">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
+  const tg=$('usDet');if(tg)tg.checked=usDet}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-uso]');if(!r||e.target.closest('[data-us]'))return;const h=r.dataset.uso;usOpen.has(h)?usOpen.delete(h):usOpen.add(h);renderUsage()});
+document.addEventListener('change',e=>{if(e.target.id==='usDet'){usDet=e.target.checked;renderUsage()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(!b)return;const k=b.dataset.us;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'||k==='ctp'?1:-1};renderUsage()});
 document.addEventListener('change',e=>{if(e.target.id==='usAll')renderUsage()});
 
