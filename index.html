@@ -222,7 +222,7 @@ button:hover{filter:brightness(1.12)}
 </script>
 
 <div class="top">
-  <h1>Alliance Battle · ตัวจัดทีมและ C.T.P.</h1>
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Alliance Battle · ตัวจัดทีมและ C.T.P.</h1><button id="refreshBtn" class="sm" title="ดึงแผนล่าสุดจากคลาวด์">⟳ รีเฟรช</button></div>
   <p>วางทีม Extreme และ Legend ครบ 28 รอบ แล้วเช็กว่า C.T.P. ชิ้นไหนมีคนใส่เกินจำนวนที่มี</p>
   <nav id="nav"><a href="#dash">แดชบอร์ด</a><a href="#chars">ตัวละคร</a><a href="#plan">Alliance Battle</a><a href="#ctp">C.T.P. ที่มี</a><a href="#uru">Uru ที่มี</a><a href="#data">สำรองข้อมูล</a></nav>
 </div>
@@ -1077,6 +1077,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pv],[data-
   if(b.id==='pvTeam')return setPV(planView==='team'?'today':'team');
   if(b.dataset.pv)return setPV(b.dataset.pv);
   if(b.dataset.rn!==undefined){pvRound=+b.dataset.rn;renderRounds()}});
+
+// refresh: pull the newest plan from the cloud now; other tabs of this browser follow saves automatically
+document.addEventListener('click',async e=>{const b=e.target.closest('#refreshBtn');if(!b)return;b.disabled=true;b.textContent='⟳ กำลังโหลด…';
+  try{if(clPending&&clReady)cloudPush();clVer=null;await clSync(false)}catch(err){}
+  if(!target)renderAll();b.disabled=false;b.textContent='⟳ รีเฟรช';toast('รีเฟรชแล้ว')});
+window.addEventListener('storage',e=>{if(e.key!==K||!e.newValue)return;try{const o=JSON.parse(e.newValue);if(o&&o.rounds){S=o;if(!target)renderAll()}}catch(err){}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)clPoll()});
 
 function renderAll(){renderUsage();if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
 function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
