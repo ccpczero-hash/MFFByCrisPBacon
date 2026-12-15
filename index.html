@@ -247,7 +247,7 @@ button:hover{filter:brightness(1.12)}
   <div id="pv-ctp" class="hide">
     <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">จัด C.T.P. อัตโนมัติ</h2><button class="sm" data-pv="today">‹ กลับหน้าวันนี้</button></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">สรุปการลงของตัวละคร (28 รอบ)</h3><div class="row"><label class="chk"><input type="checkbox" id="usDet"> แสดงรอบที่ลงทุกตัว</label><label class="chk"><input type="checkbox" id="usAll"> แสดงตัวที่มี C.T.P. แต่ไม่ได้ลง</label></div></div>
-  <div class="row" style="margin-top:8px"><button class="pri" id="usAuto">Auto Equip</button><label class="chk"><input type="checkbox" id="usAutoAll"> ปรับตัวที่เลือกเองด้วย</label><button id="usClr">Clear</button><span class="mut" id="usMsg"></span></div><div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="usAuto">Auto Equip</button><label class="chk"><input type="checkbox" id="usAutoAll"> ปรับตัวที่เลือกเองด้วย</label><button id="usClrF">Clear</button><button id="usClr">Clear ทั้งหมด</button><span class="mut" id="usMsg"></span></div><div class="row" id="usTabs" style="margin-top:8px"></div><div style="overflow-x:auto;margin-top:8px"><table class="ust" id="usT"></table></div></div>
   </div>
   <p class="mut" id="autoMsg"></p>
 </section>
@@ -1053,6 +1053,7 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   if(!usFamPick||!FK.includes(usFam))usFam=FK[0]??'';
   $('usTabs').innerHTML=FK.map(f=>`<button class="chip${f===usFam?' on':''}" data-usf="${esc(f)}" aria-pressed="${f===usFam}">${f?esc(f):'ไม่ระบุ'} <small>(${all.filter(r=>r.fk===f&&r.tot).length})</small></button>`).join('');
   const rows=all.filter(r=>r.fk===usFam);
+  {const b=$('usClrF');if(b&&!b.dataset.arm){b.textContent=usFam?'Clear '+usFam:'Clear';b.classList.toggle('hide',!usFam)}}
   const k=usSort.k,d=usSort.d;rows.sort((a,b)=>{const x=a[k],y=b[k];return(typeof x==='number'?(x-y):String(x).localeCompare(String(y)))*d||b.tot-a.tot||a.name.localeCompare(b.name)});
   const H=[['name','ชื่อ'],['ctp','C.T.P.'],['abx','ABX'],['abl','ABL'],['abi','ABI'],['tot','รวม (วัน)']];
   const cls=n=>/^Brilliant/.test(n)?'tb':/^Mighty/.test(n)?'tm':n?'tn':'';
@@ -1071,9 +1072,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(!
 document.addEventListener('change',e=>{if(e.target.id==='usAll')renderUsage()});
 
 let usClrArm=0;
+// clear only the gear type shown in the current tab (e.g. Rage), all tiers; other types stay
+document.addEventListener('click',e=>{const t=e.target.closest('#usClrF');if(!t||!usFam)return;
+  if(!t.dataset.arm){t.dataset.arm='1';t.textContent='กดอีกครั้งเพื่อล้าง '+usFam;setTimeout(()=>{delete t.dataset.arm;renderUsage()},4000);return}
+  delete t.dataset.arm;const f='C.T.P. of '+usFam;let n=0;
+  S.chars.forEach(c=>{const p=ct(c.ctp);if(p&&famOf(p.name)===f){c.ctp=null;c.ctpPc=null;c.pcLock=null;c.lock=false;n++}});
+  upd();$('usMsg').textContent=`ล้าง C.T.P. ${usFam} แล้ว`;toast('ล้าง '+usFam+' แล้ว')});
 document.addEventListener('click',e=>{const t=e.target.closest('#usAuto,#usClr');if(!t)return;
   if(t.id==='usAuto'){const r=autoEquip($('usAutoAll').checked);$('usMsg').textContent=r.n?`Auto Equip แล้ว ${r.n} ตัว${r.none?` · ไม่ได้ ${r.none} ตัว (ชิ้นหมด)`:''}`:'ยังไม่มีตัวที่เลือกชนิด C.T.P. ไว้';toast('Auto Equip เสร็จแล้ว');return}
-  if(Date.now()-usClrArm>4000){usClrArm=Date.now();t.textContent='กดอีกครั้งเพื่อล้าง';setTimeout(()=>{const b=$('usClr');if(b)b.textContent='Clear'},4000);return}
+  if(Date.now()-usClrArm>4000){usClrArm=Date.now();t.textContent='กดอีกครั้งเพื่อล้าง';setTimeout(()=>{const b=$('usClr');if(b)b.textContent='Clear ทั้งหมด'},4000);return}
   usClrArm=0;S.chars.forEach(c=>{c.ctp=null;c.ctpPc=null;c.pcLock=null;c.lock=false});upd();$('usMsg').textContent='ล้าง C.T.P. ช่อง PVE ทั้งหมดแล้ว';toast('ล้าง C.T.P. แล้ว')});
 
 let pvRound=null,planView='today';
