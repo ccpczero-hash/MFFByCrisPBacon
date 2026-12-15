@@ -142,7 +142,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .rkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.rk{margin:0;padding-left:22px;display:grid;gap:4px}.rk li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rk li span:first-child{flex:1 1 auto}.rk button{min-height:30px;padding:0 10px}
 .pcl{color:#ffc93c;font-size:11px}
 .cl5{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto;gap:6px 10px;align-items:center;margin-top:12px}
-.cl5 .cim{grid-row:1/3;width:88px;height:88px;position:relative;overflow:hidden;border-radius:10px}.cl5 .cim>*{width:88px!important;height:88px!important;max-width:none}.cl5 .cn{width:100%}.cl5 .c2{display:grid;grid-template-columns:minmax(56px,90px) minmax(0,1fr) auto;gap:6px;align-items:center}
+.cl5 .cim{grid-row:1/3;width:88px;height:88px;position:relative;overflow:hidden;border-radius:10px}.cl5 .cim>*{width:88px!important;height:88px!important;max-width:none}.cl5 .cn{width:100%}.cl5 .c2{display:grid;grid-template-columns:minmax(56px,90px) minmax(0,1fr) auto auto;gap:6px;align-items:center}
 .cl5 .c2 input{min-width:0}.cl5 .c2 button{min-height:40px;padding:0 10px;white-space:nowrap}
 .ascroll{overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;align-content:start}
 .arow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}
@@ -165,6 +165,9 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pcfull{font-size:13px;line-height:1.5;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;margin-top:6px;white-space:normal}
 .pcrow{border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:6px 0}.pcrow.on{border-color:var(--acc,#2a9df4);background:rgba(42,157,244,.08)}.pcwho{font-size:13px;padding:2px 0 4px}.pcx{flex:0 0 auto;min-height:36px;padding:0 12px;color:var(--bad)}
 .sro{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px}.sro .mut{font-size:12px}.sbadge{font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+.hitu{font-size:13px;color:var(--acc,#4cc3ff);font-weight:600}
+.cused{font-size:13px;white-space:nowrap;color:var(--mut);padding:0 4px}.cused.over{color:var(--bad);font-weight:700}
+.usnc{display:flex;align-items:center;gap:6px}.usnc .usnm{flex:1;min-width:0}.usnc .usgo{margin-left:auto;flex:0 0 auto}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -619,7 +622,7 @@ function renderChars(){
   afBuild();
   const cnt={};S.rounds.forEach(r=>[...r.e.s,...r.l.s].forEach(id=>{if(id)cnt[id]=(cnt[id]||0)+1}));
   const okc=c=>(!q||label(c).toLowerCase().includes(q))&&(!rf||hasR(c,rf))&&afOk(c)&&chFits(c)&&(mf==='noname'?unnamed(c):!unnamed(c)&&(mf!=='miss'||missing(c)));
-  view=[];for(const[k,g]of groupsMap()){if(g.some(okc))view.push(g.find(x=>x.def)||g[0])}
+  view=[];const hit=new Map();for(const[k,g]of groupsMap()){const m=g.filter(okc);if(!m.length)continue;const c=m.find(x=>x.def)||uniOrder(m).slice(-1)[0];view.push(c);if(m.length<g.length)hit.set(c.id,uniOrder(m))}
   {const sf=$('sortF')?$('sortF').value:'name',used=c=>(unnamed(c)?[c]:sib(c)).reduce((a,x)=>a+(cnt[x.id]||0),0),nm=(a,b)=>String(a.name).localeCompare(String(b.name));
    view.sort(sf==='namez'?(a,b)=>nm(b,a):sf==='nt'?(a,b)=>(ntOf(b)||0)-(ntOf(a)||0)||nm(a,b):sf==='uni'?(a,b)=>sib(b).length-sib(a).length||nm(a,b):sf==='used'?(a,b)=>used(b)-used(a)||nm(a,b):nm)}
   renderChF();
@@ -629,7 +632,7 @@ function renderChars(){
   $('clist').innerHTML=list.map(c=>{const g=unnamed(c)?[c]:sib(c),n=g.length,rc=g.reduce((s,x)=>s+(cnt[x.id]||0),0),p=ct(c.ctp);return`<div class="card ch${sel.has(c.id)?' picked':''}">
     <div><button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button><label class="chk" style="justify-content:center;margin-top:6px"><input type="checkbox" data-sel="${c.id}"${sel.has(c.id)?' checked':''} aria-label="เลือก"></label></div>
     <button class="avb chopen" data-open="${c.id}"><b style="font:700 18px 'Chakra Petch',sans-serif">${esc(c.name)}</b>
-      <span class="mut">${n>1?`${n} ชุด · ★ ${esc(c.uni||'')}`:esc(c.uni||'')}</span>
+      <span class="mut">${n>1?`${n} ชุด · ${c.def?'★ ':''}${esc(c.uni||'')}`:esc(c.uni||'')}</span>${hit.has(c.id)?`<span class="hitu">ตรงเงื่อนไข ${hit.get(c.id).length}/${n} ชุด: ${hit.get(c.id).map(x=>esc(x.uni||'')).join(', ')}</span>`:''}
       ${strip(c)}${afMatch(c)}
       <span class="mut">C.T.P.: ${p?esc(p.name):'—'} · ลงทีม ${rc} ครั้ง</span>
       <span class="go">ดูข้อมูลตัวละคร ›</span></button>
@@ -1056,7 +1059,7 @@ function ctpEditor(p){const o=OPT(p),id=p.id;
   </div>`}
 function renderCtp(){
   renderCtpPick();
-  $('ctplist').innerHTML=S.ctps.map(p=>{const done=p.opt?p.opt.pc.filter(x=>x.y!==''||x.o!=='').length:0;return`<div class="cl5"><div class="cim">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}</div><input class="cn" type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><div class="c2"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm${ctpEd===p.id?' on ldbtn':''}" data-ced="${p.id}">${ctpEd===p.id?'ปิดออฟชั่น':'ออฟชั่น'} <small>(${done}/${p.count})</small></button><button class="sm" data-cdel="${p.id}">ลบ</button></div></div>${ctpEd===p.id?ctpEditor(p):''}`}).join('');
+  $('ctplist').innerHTML=S.ctps.map(p=>{const done=p.opt?p.opt.pc.filter(x=>x.y!==''||x.o!=='').length:0;return`<div class="cl5"><div class="cim">${ctpIcon(p.name,88)||'<span style="width:88px"></span>'}</div><input class="cn" type="text" data-cn="${p.id}" value="${esc(p.name)}" aria-label="ชื่อ"><div class="c2"><input type="number" min="0" data-cc="${p.id}" value="${p.count}" aria-label="จำนวน"><button class="sm${ctpEd===p.id?' on ldbtn':''}" data-ced="${p.id}">${ctpEd===p.id?'ปิดออฟชั่น':'ออฟชั่น'} <small>(${done}/${p.count})</small></button><span class="cused${ctpUsedN(p.id)>(+p.count||0)?' over':''}">ใส่แล้ว (${ctpUsedN(p.id)}/${p.count})</span><button class="sm" data-cdel="${p.id}">ลบ</button></div></div>${ctpEd===p.id?ctpEditor(p):''}`}).join('');
 }
 
 // dashboard: character usage summary (ABX / ABL / ABI days per character, like a usage sheet)
@@ -1092,7 +1095,7 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   const chips=(L,t,c)=>L.length?`<div class="usd"><b class="${c}">${t} ${L.length} วัน</b>${L.map(x=>`<span class="usc ${c}" title="${esc(x.uni||'')}">รอบ ${x.i+1}${x.pos===1?' · ลีด':''}</span>`).join('')}</div>`:'';
   const total={abx:0,abl:0,abi:0};rows.forEach(r=>{total.abx+=r.abx;total.abl+=r.abl;total.abi+=r.abi});
   T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>{const op=usDet||usOpen.has(r.h);
-    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span> <button class="sm usgo" data-open="${r.c.id}" aria-label="เปิดหน้า ${esc(r.name)}">เปิด ›</button></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="usx">${r.abx||'-'}</td><td class="usl">${r.abl||'-'}</td><td class="usi">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
+    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><div class="usnc"><span class="usn">${i+1}.</span> ${av(r.c)} <span class="usnm">${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></span><button class="sm usgo" data-open="${r.c.id}" aria-label="เปิดหน้า ${esc(r.name)}">เปิด ›</button></div></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="usx">${r.abx||'-'}</td><td class="usl">${r.abl||'-'}</td><td class="usi">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
     (op?`<tr class="usdr"><td colspan="6">${gearInfo(r.c)}${chips(r.o.abx,'ABX','usx')}${chips(r.o.abl,'ABL','usl')}${chips(r.o.abi,'ABI','usi')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
   <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="usx">${total.abx}</td><td class="usl">${total.abl}</td><td class="usi">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
   const tg=$('usDet');if(tg)tg.checked=usDet}
