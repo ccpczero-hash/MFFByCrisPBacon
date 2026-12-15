@@ -1027,6 +1027,7 @@ function gearInfo(c){const g=sib(c),x=g.find(y=>y.ctp&&ct(y.ctp)),p=x&&ct(x.ctp)
   const e=EQ(c),own=ARTS[c.name],k=e.art.kind||(own?'own':''),st=e.art.star||0;
   const an=k==='own'?(ARTN[c.name]||'Artifact ของ '+c.name):k;
   const artT=an?`<b>${esc(an)}</b>${st?' · '+st+'★':' · ยังไม่ระบุดาว'}${e.art.line?' · ตรงสาย':''}${e.art.opt?' · ตรงออฟชั่น':''}`:'<span class="mut">ยังไม่ใส่</span>';
+  const why=(g.find(y=>y.autoWhy&&!y.lock)||{}).autoWhy;if(why)ctpT+=`<br><span class="mut" style="font-size:12px">ไม่ได้ระดับที่ดีกว่าเพราะ: ${esc(why)}</span>`;
   return`<div class="usd"><b class="usg">C.T.P.</b><span>${ctpT}</span></div><div class="usd"><b class="usg">Artifact</b><span>${artT}</span></div>`}
 let usSort={k:'tot',d:-1},usOpen=new Set(),usDet=false,usFam=null,usFamPick=false;
 function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c).find(x=>x.def)||c,abx:[],abl:[],abi:[],days:new Set()});
@@ -1034,7 +1035,7 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
     if(r.abi)r.e.s.forEach((id,k)=>put(id,'abi',k));else{r.e.s.forEach((id,k)=>put(id,'abx',k));r.l.s.forEach((id,k)=>put(id,'abl',k))}});
   if($('usAll')&&$('usAll').checked)S.chars.forEach(c=>{if((c.ctp&&ct(c.ctp))||c.fam||(c.prefs||[]).some(x=>ct(x))){const h=hk(c);if(!G[h])G[h]=mk(c)}});
   const ctpN=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));return x?ct(x.ctp).name:gFamAny(sib(c))};
-  const pcR=c=>{const x=sib(c).find(y=>y.ctp&&y.ctpPc&&ct(y.ctp));if(!x)return'';const p=ct(x.ctp),i=pcSorted(p).findIndex(q=>q.id===x.ctpPc);return i<0?'':' #'+(i+1)+(x.pcLock?' 🔒':'')};
+  const pcR=c=>{const x=sib(c).find(y=>y.ctp&&ct(y.ctp));if(!x)return'';const p=ct(x.ctp),i=x.ctpPc&&p.opt?pcSorted(p).findIndex(q=>q.id===x.ctpPc):-1;return(i<0?'':' #'+(i+1))+(x.lock?' 🔒':'')};
   const all=Object.entries(G).map(([h,o])=>({h,o,c:o.c,name:o.c.name,ctp:ctpN(o.c),abx:o.abx.length,abl:o.abl.length,abi:o.abi.length,tot:o.days.size}));
   // pick one gear family at a time; characters without gear sit in their own "ไม่ระบุ" tab
   const famK=r=>r.ctp?famOf(r.ctp).replace(/^C\.T\.P\. of /,''):'';all.forEach(r=>r.fk=famK(r));
@@ -1361,6 +1362,15 @@ function autoEquip(all){ // gear is permanent: one piece belongs to one characte
       if(o)left[o]++;if(f)T.forEach(t=>used[t][f]--)})};
   dfs(0,0);
   const got=bestA||vars.map(()=>null);got.forEach((o,i)=>{if(o)left[o]--;vars[i].g.forEach(x=>x.ctp=o)});
+  // explain why a character did not get its best option
+  {const hold={};vars.forEach((v,i)=>{if(got[i])hold[v.k]=got[i]});L.forEach(({k,g})=>{const lk=g.find(x=>x.lock);if(lk&&lk.ctp)hold[k]=lk.ctp});
+   const nm=k=>{const x=L.find(y=>y.k===k);return x?x.c.name:''};
+   vars.forEach((v,i)=>{const o=got[i],j=o?v.opts.indexOf(o):v.opts.length;let why='';
+     for(const b of v.opts.slice(0,j)){const f=famSup(b);
+       if(f){const hit=teams.find(t=>t.ks.has(v.k)&&[...t.ks].some(k2=>k2!==v.k&&hold[k2]&&famSup(hold[k2])===f));
+         if(hit){const who=[...hit.ks].find(k2=>k2!==v.k&&hold[k2]&&famSup(hold[k2])===f);why=`${ct(b).name.replace(/C\.T\.P\. of /,'')} ชนกับ ${nm(who)} (รอบ ${hit.i+1} ${hit.m==='e'?(S.rounds[hit.i].abi?'ABI':'Extreme'):'Legend'})`;break}}
+       const users=Object.entries(hold).filter(([,id])=>id===b).length;if(users>=ct(b).count){why=`${ct(b).name.replace(/C\.T\.P\. of /,'')} หมด (${users}/${ct(b).count} ชิ้น)`;break}}
+     v.g.forEach(x=>x.autoWhy=why||undefined)})}
   upd();
   const over=Object.entries(left).filter(([,n])=>n<0).map(([id])=>ct(id)&&ct(id).name).filter(Boolean),none=got.filter(x=>!x).length;
   return{n:vars.length,none,html:`<p style="margin:0 0 8px">จัดแล้ว ${vars.length} ตัว${none?` · <span class="bad-t">ไม่ได้ C.T.P. ${none} ตัว (ชิ้นหมด)</span>`:''}</p>`+
