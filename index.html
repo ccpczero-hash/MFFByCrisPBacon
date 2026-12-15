@@ -161,6 +161,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;max-width:520px}.pvbtns button{white-space:nowrap;min-width:0;padding:0 10px}
 .pvpl{opacity:.55}.pvpt{font-size:11px;padding:1px 6px;border-radius:6px;background:#3b1a32;color:#ff9aa8;border:1px solid #ff5c6c}
 .usew{display:grid;gap:10px}.usew.hide{display:none}
+.usgo{min-height:28px;padding:0 8px;font-size:12px;margin-left:4px;vertical-align:middle}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -1061,11 +1062,11 @@ function renderUsage(){const T=$('usT');if(!T)return;const G={},mk=c=>({c:sib(c)
   const chips=(L,t,c)=>L.length?`<div class="usd"><b class="${c}">${t} ${L.length} วัน</b>${L.map(x=>`<span class="usc ${c}" title="${esc(x.uni||'')}">รอบ ${x.i+1}${x.pos===1?' · ลีด':''}</span>`).join('')}</div>`:'';
   const total={abx:0,abl:0,abi:0};rows.forEach(r=>{total.abx+=r.abx;total.abl+=r.abl;total.abi+=r.abi});
   T.innerHTML=`<thead><tr>${H.map(([key,t])=>`<th><button class="ush${usSort.k===key?' on':''}" data-us="${key}">${t}${usSort.k===key?(usSort.d<0?' ▼':' ▲'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>{const op=usDet||usOpen.has(r.h);
-    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="usx">${r.abx||'-'}</td><td class="usl">${r.abl||'-'}</td><td class="usi">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
+    return`<tr class="${r.tot?'':'dim'} usr" data-uso="${r.h}"><td><span class="usn">${i+1}.</span> ${av(r.c)} ${esc(r.name)} <span class="mut">${op?'▾':'▸'}</span> <button class="sm usgo" data-open="${r.c.id}" aria-label="เปิดหน้า ${esc(r.name)}">เปิด ›</button></td><td class="ctpc ${cls(r.ctp)}">${esc(r.ctp.replace(/C\.T\.P\. of /,''))||'—'}${esc(pcR(r.c))}</td><td class="usx">${r.abx||'-'}</td><td class="usl">${r.abl||'-'}</td><td class="usi">${r.abi||'-'}</td><td class="tot">${r.tot}</td></tr>`+
     (op?`<tr class="usdr"><td colspan="6">${gearInfo(r.c)}${chips(r.o.abx,'ABX','usx')}${chips(r.o.abl,'ABL','usl')}${chips(r.o.abi,'ABI','usi')}${r.tot?'':'<span class="mut">ไม่ได้ลงทีม</span>'}</td></tr>`:'')}).join('')||'<tr><td colspan="6" class="mut">ยังไม่มีตัวละครในตาราง 28 รอบ</td></tr>'}</tbody>
   <tfoot><tr><td colspan="2" class="mut">ลงทีม ${rows.filter(r=>r.tot).length} ตัว</td><td class="usx">${total.abx}</td><td class="usl">${total.abl}</td><td class="usi">${total.abi}</td><td></td></tr><tr><td colspan="6" class="mut">กดหัวคอลัมน์เพื่อเรียง · กดชื่อเพื่อดูว่าลงรอบไหนบ้าง</td></tr></tfoot>`;
   const tg=$('usDet');if(tg)tg.checked=usDet}
-document.addEventListener('click',e=>{const r=e.target.closest('[data-uso]');if(!r||e.target.closest('[data-us]'))return;const h=r.dataset.uso;usOpen.has(h)?usOpen.delete(h):usOpen.add(h);renderUsage()});
+document.addEventListener('click',e=>{const r=e.target.closest('[data-uso]');if(!r||e.target.closest('[data-us]')||e.target.closest('[data-open]'))return;const h=r.dataset.uso;usOpen.has(h)?usOpen.delete(h):usOpen.add(h);renderUsage()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-usf]');if(!b)return;usFam=b.dataset.usf;usFamPick=true;renderUsage()});
 document.addEventListener('change',e=>{if(e.target.id==='usDet'){usDet=e.target.checked;renderUsage()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(!b)return;const k=b.dataset.us;usSort=usSort.k===k?{k,d:-usSort.d}:{k,d:k==='name'||k==='ctp'?1:-1};renderUsage()});
