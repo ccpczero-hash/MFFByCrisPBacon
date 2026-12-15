@@ -1080,8 +1080,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pv],[data-
 
 // refresh: pull the newest plan from the cloud now; other tabs of this browser follow saves automatically
 document.addEventListener('click',async e=>{const b=e.target.closest('#refreshBtn');if(!b)return;b.disabled=true;b.textContent='⟳ กำลังโหลด…';
-  try{if(clPending&&clReady)cloudPush();clVer=null;await clSync(false)}catch(err){}
-  if(!target)renderAll();b.disabled=false;b.textContent='⟳ รีเฟรช';toast('รีเฟรชแล้ว')});
+  // make sure nothing is lost, then reload with a fresh URL so the newest app version is loaded too (not a cached one)
+  try{save();if(clReady&&(clPending||clDirty||clT)){clearTimeout(clT);clT=0;clDirty=false;cloudPush();await new Promise(r=>setTimeout(r,1500))}}catch(err){}
+  location.replace(location.pathname+'?v='+Date.now()+location.hash)});
 window.addEventListener('storage',e=>{if(e.key!==K||!e.newValue)return;try{const o=JSON.parse(e.newValue);if(o&&o.rounds){S=o;if(!target)renderAll()}}catch(err){}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clPoll()});
 
