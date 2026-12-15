@@ -1010,7 +1010,9 @@ function assignPieces(){const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r
     S.chars.forEach(c=>{if(c.ctp===p.id)(grp[hk(c)]=grp[hk(c)]||[]).push(c)});
     // manual picks first (a maxed character keeps the exact piece chosen for it), then the rest by days fielded
     const taken=new Set(),free=[];
-    Object.keys(grp).forEach(k=>{const m=grp[k].find(c=>c.pcLock&&sorted.some(x=>x.id===c.pcLock)&&!taken.has(c.pcLock));if(m){taken.add(m.pcLock);grp[k].forEach(c=>c.ctpPc=m.pcLock)}else free.push(k)});
+    const free0=[];Object.keys(grp).forEach(k=>{const m=grp[k].find(c=>c.pcLock&&sorted.some(x=>x.id===c.pcLock)&&!taken.has(c.pcLock));if(m){taken.add(m.pcLock);grp[k].forEach(c=>c.ctpPc=m.pcLock)}else free0.push(k)});
+    // a piece already worn stays on its wearer (gear is permanent): editing a piece's options never moves it to someone else
+    free0.forEach(k=>{const pv=useOf(grp[k][0])==='pvp'&&pvpCount(p)>0,cur=grp[k].map(c=>c.ctpPc).find(id=>id&&!taken.has(id)&&sorted.some(x=>x.id===id&&isPvpPc(p,x)===pv));if(cur){taken.add(cur);grp[k].forEach(c=>c.ctpPc=cur)}else free.push(k)});
     const restE=sorted.filter(x=>!taken.has(x.id)&&!isPvpPc(p,x)),restP=sorted.filter(x=>!taken.has(x.id)&&isPvpPc(p,x));let ie=0,ip=0;
     free.sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach(k=>{const pv=useOf(grp[k][0])==='pvp'&&pvpCount(p)>0,pc=pv?restP[ip++]:restE[ie++];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
   S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null;if(c.pcLock&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.pcLock)))c.pcLock=null})}
