@@ -473,7 +473,8 @@ function charOpts(sel,slot){
   const order=slot<2?['leader','support','dps']:['dps','support','leader'];
   return`<option value="">— ว่าง —</option>`+order.map(ro=>{const l=S.chars.filter(c=>hasR(c,ro)).sort((a,b)=>a.name.localeCompare(b.name));return l.length?`<optgroup label="${ROLE[ro]}">${l.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}).join('');
 }
-function ctpOpts(sel,none='— ไม่ใส่ —',pv){return`<option value="">${none}</option>`+S.ctps.filter(p=>!pv||p.id===sel||!pvpCount(p)||pvpFree(p,pv)>0).map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)} (${p.count})</option>`).join('')}
+function ctpUsedN(id){const seen=new Set();let n=0;S.chars.forEach(x=>{const k=hk(x);if(seen.has(k))return;seen.add(k);if(x.ctp===id)n++;if(x.slot2&&x.ctp2===id)n++});return n}
+function ctpOpts(sel,none='— ไม่ใส่ —',pv){return`<option value="">${none}</option>`+S.ctps.filter(p=>p.id===sel||(ctpUsedN(p.id)<(+p.count||0)&&(!pv||!pvpCount(p)||pvpFree(p,pv)>0))).map(p=>{const f=(+p.count||0)-ctpUsedN(p.id);return`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)} (เหลือ ${Math.max(0,f)}/${p.count})</option>`}).join('')}
 
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
