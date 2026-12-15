@@ -163,6 +163,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .usew{display:grid;gap:10px}.usew.hide{display:none}
 .usgo{min-height:28px;padding:0 8px;font-size:12px;margin-left:4px;vertical-align:middle}
 .pcfull{font-size:13px;line-height:1.5;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;margin-top:6px;white-space:normal}
+.pcrow{border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:6px 0}.pcrow.on{border-color:var(--acc,#2a9df4);background:rgba(42,157,244,.08)}.pcwho{font-size:13px;padding:2px 0 4px}.pcx{flex:0 0 auto;min-height:36px;padding:0 12px;color:var(--bad)}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -1024,7 +1025,8 @@ function ctpEditor(p){const o=OPT(p),id=p.id;
   <div class="rkg"><div><h4 class="ty">อันดับสีแสด (บน = ดีที่สุด)</h4>${rank(o.yr,yName,'y')}</div><div><h4 class="to">อันดับสีส้ม (บน = ดีที่สุด)</h4>${rank(o.or,oName,'o')}</div></div>
   <label class="mut">จัดอันดับชิ้นโดย <select data-omode="${id}" style="width:auto">${[['sum','ดูทั้งสองส่วนรวมกัน'],['y','สีแสดก่อน แล้วค่อยสีส้ม'],['o','สีส้มก่อน แล้วค่อยสีแสด']].map(([k,t])=>`<option value="${k}"${o.mode===k?' selected':''}>${t}</option>`).join('')}</select></label>
   <h4>ชิ้นที่มี (${p.count} ชิ้น) · ใส่ว่าแต่ละชิ้นได้ออฟชั่นอะไร</h4>
-  ${o.pc.map((pc,i)=>`<div class="optrow"><span class="mut">ชิ้น ${i+1}</span><select data-opy="${id}|${i}">${yOpts(pc.y)}</select><select data-opo="${id}|${i}">${oOpts(pc.o)}</select></div>`).join('')||'<p class="mut">ใส่จำนวนชิ้นก่อน</p>'}
+  ${(()=>{const seen=new Set(),who={};S.chars.forEach(c=>{const k=hk(c);if(seen.has(k))return;seen.add(k);const g=sib(c),x=g.find(q=>q.ctp===p.id&&q.ctpPc);if(x)(who[x.ctpPc]=who[x.ctpPc]||[]).push([c.name,!!g.find(q=>q.pcLock===x.ctpPc)])});const rk=pcSorted(p);
+    return o.pc.map((pc,i)=>{const h=who[pc.id]||[];return`<div class="pcrow${h.length?' on':''}"><div class="optrow"><span class="mut">ชิ้น ${i+1}</span><select data-opy="${id}|${i}">${yOpts(pc.y)}</select><select data-opo="${id}|${i}">${oOpts(pc.o)}</select><button class="pcx" data-pcx="${id}|${pc.id}" aria-label="ลบชิ้นนี้">ลบ</button></div><div class="pcwho">${h.length?`✔ ใส่อยู่: <b>${h.map(([n,l])=>esc(n)+(l?' 🔒':'')).join(', ')}</b>`:'<span class="mut">ว่าง</span>'} <span class="mut">· อันดับ ${rk.indexOf(pc)+1}</span></div></div>`}).join('')||'<p class="mut">ใส่จำนวนชิ้นก่อน</p>'})()}
   <h4>ผู้ได้รับ (เรียงตามจำนวนวันที่ลง)</h4>${(()=>{const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>days[k]=(days[k]||0)+1));const seen=new Set();const L=S.chars.filter(c=>c.ctp===p.id&&!seen.has(hk(c))&&seen.add(hk(c))).sort((a,b)=>(days[hk(b)]||0)-(days[hk(a)]||0));
     return L.length?'<ol class="rk">'+L.map(c=>`<li><span>${esc(c.name)} · ลง ${days[hk(c)]||0} วัน</span><span class="mut">${esc(pcLabel(p,c.ctpPc)||'ไม่มีชิ้นเหลือ')}</span></li>`).join('')+'</ol>':'<p class="mut">ยังไม่มีตัวละครใส่ C.T.P. นี้ (กด “จัด C.T.P. อัตโนมัติ” หรือเลือกในหน้าตัวละคร)</p>'})()}
   </div>`}
@@ -1078,6 +1080,9 @@ document.addEventListener('change',e=>{if(e.target.id==='usAll')renderUsage()});
 
 let usClrArm=0;
 // clear only the gear type shown in the current tab (e.g. Rage), all tiers; other types stay
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pcx]');if(!b)return;const[id,pid]=b.dataset.pcx.split('|'),p=ct(id);if(!p)return;const o=OPT(p),i=o.pc.findIndex(x=>x.id===pid);if(i<0)return;
+  const h=S.chars.filter(c=>c.ctpPc===pid||c.pcLock===pid);if(!confirm(`ลบชิ้น ${i+1} ออกจาก ${p.name}?`+(h.length?`\nตอนนี้ ${[...new Set(h.map(c=>c.name))].join(', ')} ใส่อยู่ จะถูกถอดชิ้นนี้ออก`:'')))return;
+  o.pc.splice(i,1);p.count=Math.max(0,(+p.count||0)-1);h.forEach(c=>{if(c.ctpPc===pid)c.ctpPc=null;if(c.pcLock===pid)c.pcLock=null});upd()});
 document.addEventListener('click',e=>{const t=e.target.closest('#usClrF');if(!t||!usFam)return;
   if(!t.dataset.arm){t.dataset.arm='1';t.textContent='กดอีกครั้งเพื่อล้าง '+usFam;setTimeout(()=>{delete t.dataset.arm;renderUsage()},4000);return}
   delete t.dataset.arm;const f='C.T.P. of '+usFam;let n=0;
