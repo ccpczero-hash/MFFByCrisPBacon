@@ -160,6 +160,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pvbtns button.on{outline:2px solid #7fd0ff}
 .pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;max-width:520px}.pvbtns button{white-space:nowrap;min-width:0;padding:0 10px}
 .pvpl{opacity:.55}.pvpt{font-size:11px;padding:1px 6px;border-radius:6px;background:#3b1a32;color:#ff9aa8;border:1px solid #ff5c6c}
+.usew{display:grid;gap:10px}.usew.hide{display:none}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -1145,6 +1146,7 @@ document.addEventListener('click',e=>{
   if(d.def){setDef(ch(d.def));upd();toast('ตั้งชุดหลักแล้ว')}
   if(d.cond){ctarget=d.cond;$('covl').classList.remove('hide');renderCond()}
   if(d.cv){const[i,m]=ctarget.split('.'),[k,v]=d.cv.split('.'),r=S.rounds[i][m],c=r.c||(r.c={}),a=c[k]||(c[k]=[]);const x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);save();renderCond()}
+  if(d.use){const c=ch(d.id);sib(c).forEach(x=>{x.use=d.use;if(d.use==='pvp'){x.ctp=null;x.ctpPc=null;x.pcLock=null;x.lock=false}});upd();renderDetail();return}
   if(d.ldv){ldOpen.has(d.ldv)?ldOpen.delete(d.ldv):ldOpen.add(d.ldv);renderAll();return}
   if(d.slot){target=d.slot;{const[a,b,k]=d.slot.split('.'),rl=slotR(S.rounds[a][b],+k)||'';$('pkR').value=rl==='DPS'?'dps':rl==='ซัพ'?'support':''}$('pkQ').value='';$('ovl').classList.remove('hide');renderPick();$('pkQ').focus()}
   if(d.pinfo){pkInfo=pkInfo===d.pinfo?null:d.pinfo;renderPick();return}
@@ -1206,13 +1208,13 @@ function renderDetail(){const c=ch(dSel);if(!c){closeDetail();return}
         <div><div class="mut" style="margin-bottom:4px">บทบาทของชุดนี้ (เลือกได้หลายอย่าง)</div>${roleChips(c)}</div>
         ${skillBox(c,'lead')}${skillBox(c,'sup')}
       </div></section>
-    <section class="dsec"><h3>C.T.P.</h3><div class="dgrid">
+    <section class="dsec"><h3>C.T.P.</h3><div class="row usem" style="margin:0 0 8px"><span class="mut">ใช้ตัวนี้ใน</span>${[["pve","PVE"],["pvp","PVP"],["both","ทั้งสอง"]].map(([v,t])=>`<button class="chip${useOf(c)===v?" on":""}" data-use="${v}" data-id="${c.id}" aria-pressed="${useOf(c)===v}">${t}</button>`).join("")}${useOf(c)==="pvp"?`<span class="mut" style="font-size:12px">ไม่อยู่ใน Auto Equip · เลือกเกียร์ PVP เองเท่านั้น</span>`:""}</div><div class="dgrid">
       <div class="card" style="display:grid;gap:10px;align-content:start">
-        <div class="slotc"><div class="row" style="justify-content:space-between"><b>ช่อง 1 · PVE</b><span class="mut">ฟรี · ใช้คิด Alliance Battle</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(sib(c).find(x=>x.pcLock)||{}).pcLock||'';const ap=(sib(c).find(x=>x.ctpPc)||{}).ctpPc,ar=ap&&!lk?pcSorted(p).findIndex(x=>x.id===ap)+1:0;return`<select data-dpl="${c.id}" aria-label="ลำดับชิ้น"><option value="">${ar?`Auto · ตอนนี้ได้ชิ้นอันดับ ${ar} (เลือกชิ้นเองได้)`:"ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)"}</option>${pcSorted(p).map((x,i)=>`<option value="${x.id}"${x.id===lk?' selected':''}>ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')}</select>`})()}${c.ctp&&c.lock?'<span class="mut" style="font-size:12px">🔒 เลือกเอง · Auto Equip จะไม่เปลี่ยน</span>':''}</div>
-        <div class="slotc${c.slot2?'':' locked'}"><div class="row" style="justify-content:space-between"><b>ช่อง 2 · PVP</b>${c.slot2?'<button class="sm" data-slot2="0" title="ถ้ากดปลดผิด">ล็อกกลับ</button>':'<span class="mut">🔒 ปลดด้วย 1,000 เพชร</span>'}</div>
+        <div class="usew${useOf(c)==='pvp'?' hide':''}"><div class="slotc"><div class="row" style="justify-content:space-between"><b>ช่อง 1 · PVE</b><span class="mut">ฟรี · ใช้คิด Alliance Battle</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(sib(c).find(x=>x.pcLock)||{}).pcLock||'';const ap=(sib(c).find(x=>x.ctpPc)||{}).ctpPc,ar=ap&&!lk?pcSorted(p).findIndex(x=>x.id===ap)+1:0;return`<select data-dpl="${c.id}" aria-label="ลำดับชิ้น"><option value="">${ar?`Auto · ตอนนี้ได้ชิ้นอันดับ ${ar} (เลือกชิ้นเองได้)`:"ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)"}</option>${pcSorted(p).map((x,i)=>`<option value="${x.id}"${x.id===lk?' selected':''}>ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')}</select>`})()}${c.ctp&&c.lock?'<span class="mut" style="font-size:12px">🔒 เลือกเอง · Auto Equip จะไม่เปลี่ยน</span>':''}</div>
+        </div><div class="usew${useOf(c)==='pve'?' hide':''}"><div class="slotc${c.slot2?'':' locked'}"><div class="row" style="justify-content:space-between"><b>ช่อง 2 · PVP</b>${c.slot2?'<button class="sm" data-slot2="0" title="ถ้ากดปลดผิด">ล็อกกลับ</button>':'<span class="mut">🔒 ปลดด้วย 1,000 เพชร</span>'}</div>
           ${c.slot2?`<select data-ctp2="${c.id}" aria-label="C.T.P. ช่อง PVP">${ctpOpts(c.ctp2)}</select>`:'<button class="pri" data-slot2="1">ปลดล็อกช่องนี้แล้วในเกม</button>'}</div>
-        <label class="mut">เหมาะกับ C.T.P. (1–2) สำหรับ Auto Equip · เลือกแค่ชนิด<div class="prefs" style="grid-template-columns:1fr 1fr">${(()=>{const g=sib(c),f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';return[[0,f1],[1,f2]].map(([k,v])=>`<select data-dfam="${k}" data-id="${c.id}">${famOpts(v).replace('— ยังไม่เลือก —',k?'— อันดับ 2 (ไม่บังคับ) —':'— อันดับ 1 —')}</select>`).join('')})()}</div></label>
-        <label class="chk"><input type="checkbox" data-f="lock" data-id="${c.id}"${c.lock?' checked':''}> เลือกเอง (Manual) · ไม่ให้ Auto Equip เปลี่ยน</label></div>
+        </div><div class="usew${useOf(c)==='pvp'?' hide':''}"><label class="mut">เหมาะกับ C.T.P. (1–2) สำหรับ Auto Equip · เลือกแค่ชนิด<div class="prefs" style="grid-template-columns:1fr 1fr">${(()=>{const g=sib(c),f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';return[[0,f1],[1,f2]].map(([k,v])=>`<select data-dfam="${k}" data-id="${c.id}">${famOpts(v).replace('— ยังไม่เลือก —',k?'— อันดับ 2 (ไม่บังคับ) —':'— อันดับ 1 —')}</select>`).join('')})()}</div></label>
+        <label class="chk"><input type="checkbox" data-f="lock" data-id="${c.id}"${c.lock?' checked':''}> เลือกเอง (Manual) · ไม่ให้ Auto Equip เปลี่ยน</label></div></div>
       <div class="card scroll"><table class="inv"><tr><th>คลัง C.T.P.</th><th>ใช้/มี</th><th>ใครใส่อยู่</th><th></th></tr>${inv||'<tr><td colspan="4" class="mut">ยังไม่มี C.T.P. ในคลัง เพิ่มได้ที่แท็บ C.T.P. ที่มี</td></tr>'}</table></div></div></section>
     <section class="dsec"><h3>อุปกรณ์</h3>${eqBox(c)}</section>
     <section class="dsec"><h3>ลงทีมในตาราง</h3><p class="mut" style="margin:0">${rounds.join(' · ')||'ยังไม่ได้ลงทีม'}</p></section>`;
@@ -1340,13 +1342,15 @@ function renderAuto(){const L=aGroups(),F=fams();
 var SUPF=['Liberation','Insight','Ascent'];
 // every team in the plan: ABI rounds have one team, other rounds Extreme + Legend
 function teamsOf(){const T=[];S.rounds.forEach((r,i)=>(r.abi?['e']:['e','l']).forEach(m=>T.push({id:i+m,i,m,ks:new Set(r[m].s.map(ch).filter(Boolean).map(hk))})));return T}
+// where a character is used: pve (Alliance Battle), pvp only, or both; pvp-only characters stay out of Auto Equip
+const useOf=c=>{const x=sib(c).find(y=>y.use);return x?x.use:(sib(c).some(y=>y.slot2&&y.ctp2)?'both':'pve')};
 function autoEquip(all){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
   const L=aGroups();
   if(all)L.forEach(({g})=>g.forEach(x=>{x.lock=false;x.pcLock=null}));
   const left={};S.ctps.forEach(p=>left[p.id]=p.count);const vars=[];
-  for(const{g}of L){const lk=g.find(x=>x.lock);if(lk&&lk.ctp&&left[lk.ctp]!==undefined)left[lk.ctp]--}
+  for(const{g,c}of L){if(useOf(c)==='pvp')continue;const lk=g.find(x=>x.lock);if(lk&&lk.ctp&&left[lk.ctp]!==undefined)left[lk.ctp]--}
   const tiersOf=f=>S.ctps.filter(p=>famOf(p.name)===f).sort((a,b)=>tierOf(a.name)-tierOf(b.name)).map(p=>p.id);
-  for(const{k,g,c,days}of L){if(g.some(x=>x.lock))continue;
+  for(const{k,g,c,days}of L){if(g.some(x=>x.lock)||useOf(c)==='pvp')continue;
     const f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';let opts=[];
     if(f1)opts=tiersOf(f1);if(f2&&f2!==f1)opts=opts.concat(tiersOf(f2));
     if(!opts.length)continue;vars.push({k,g,c,days,opts})}
