@@ -983,6 +983,7 @@ function isoBox(c){const e=EQ(c),id=c.id,o=isoData(e),cost=['',100,200],i=isoTab
 let ctpEd=null;
 function OPT(p){const o=p.opt||(p.opt={});o.y=o.y||[{n:'',t:['','','']},{n:'',t:['','','']}];o.o=o.o||{n:'',k:3,t:['','','']};
   if(o.o.t.length!==o.o.k){o.o.t=Array.from({length:o.o.k},(_,i)=>o.o.t[i]||'')}
+  o.o.g=o.o.g||0;if(o.o.g){o.o.k=6;o.o.v=1;o.o.ns=Array.from({length:o.o.g},(_,i)=>(o.o.ns||[])[i]||'');if(o.o.t.length!==6)o.o.t=Array.from({length:6},(_,i)=>o.o.t[i]||'')}
   o.o.v=o.o.v||1;o.o.n2=o.o.n2||'';if(!o.o.t2||o.o.t2.length!==o.o.k)o.o.t2=Array.from({length:o.o.k},(_,i)=>(o.o.t2||[])[i]||'');
   // support C.T.P. (Liberation/Insight/Ascent): one yellow option is PVP-only, so only the PVE option's 3 tiers are ranked
   if(o.pvpY===undefined)o.pvpY=SUPF.includes(famOf(p.name).replace(/^C\.T\.P\. of /,''))?1:null;
@@ -993,8 +994,8 @@ function OPT(p){const o=p.opt||(p.opt={});o.y=o.y||[{n:'',t:['','','']},{n:'',t:
   o.mode=o.mode||'sum';return o}
 const yName=(o,id)=>{if(id==='')return'—';const[a,b]=id.split('.');const y=o.y[a];return`${y.n||('แสด '+(+a+1))}${+a===o.pvpY?' [PVP]':''} ขั้น ${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
 const yShort=(o,id)=>{if(id==='')return'แสด —';const[a,b]=id.split('.'),y=o.y[a];return`แสด${+a===o.pvpY?' PVP':''} ขั้น${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
-const oShort=(o,id)=>{if(id==='')return'ส้ม —';const a=o.o.t[id],b=o.o.v===2?(o.o.t2||[])[id]:'';return`ส้ม ขั้น${+id+1}${a||b?' ('+[a,b].filter(Boolean).join('/')+')':''}`};
-const oName=(o,id)=>{if(id==='')return'—';const two=o.o.v===2,a=o.o.t[id],b=two?(o.o.t2||[])[id]:'';return`${o.o.n||'ส้ม'}${two?' + '+(o.o.n2||'ค่า 2'):''} ขั้น ${+id+1}${a||b?' ('+[a,b].filter(Boolean).join(' / ')+')':''}`};
+const oShort=(o,id)=>{if(id==='')return'ส้ม —';if(o.o.g){const a=Math.floor(id/2),b=id%2,v=o.o.t[id];return`ส้ม${a+1} ขั้น${b+1}${v?' ('+v+')':''}`}const a=o.o.t[id],b=o.o.v===2?(o.o.t2||[])[id]:'';return`ส้ม ขั้น${+id+1}${a||b?' ('+[a,b].filter(Boolean).join('/')+')':''}`};
+const oName=(o,id)=>{if(id==='')return'—';if(o.o.g){const a=Math.floor(id/2),b=id%2,v=o.o.t[id];return`${(o.o.ns||[])[a]||'ส้ม '+(a+1)} ขั้น ${b+1}${v?' ('+v+')':''}`}const two=o.o.v===2,a=o.o.t[id],b=two?(o.o.t2||[])[id]:'';return`${o.o.n||'ส้ม'}${two?' + '+(o.o.n2||'ค่า 2'):''} ขั้น ${+id+1}${a||b?' ('+[a,b].filter(Boolean).join(' / ')+')':''}`};
 function pcScore(o,pc){const yi=pc.y===''?-1:o.yr.indexOf(pc.y),yr=yi<0?o.yr.length:yi,or=pc.o===''?o.or.length:o.or.indexOf(pc.o),ny=o.yr.length,no=o.or.length;
   return o.mode==='y'?yr*100+or:o.mode==='o'?or*100+yr:yr/ny+or/no}
 function pcSorted(p){const o=OPT(p);return o.pc.slice().sort((a,b)=>pcScore(o,a)-pcScore(o,b))}
@@ -1019,9 +1020,10 @@ function ctpEditor(p){const o=OPT(p),id=p.id;
   const oOpts=sel=>`<option value="">— ส้ม —</option>`+o.or.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(oName(o,x))}</option>`).join('');
   return`<div class="ctped">
   <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4>${o.y.map((y,a)=>`<div class="optrow"><select data-opvy="${id}|${a}" style="flex:0 0 auto;width:auto;min-height:36px" aria-label="ออฟชั่นนี้ใช้ใน"><option value="pve"${o.pvpY===a?"":" selected"}>PVE</option><option value="pvp"${o.pvpY===a?" selected":""}>PVP</option></select><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
-  <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><span class="mut">จำนวนค่า</span><select data-oov="${id}" style="width:auto;min-height:32px">${[1,2].map(v=>`<option value="${v}"${o.o.v===v?' selected':''}>${v} ค่า</option>`).join('')}</select>${o.o.v===2?'<span class="mut" style="font-size:12px">ทั้ง 2 ค่าได้ขั้นเดียวกันเสมอ</span>':''}</div>
+  <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[['3','1 ออฟชั่น × 3 ขั้น'],['6','1 ออฟชั่น × 6 ขั้น'],['3x2','3 ออฟชั่น × 2 ขั้น']].map(([k,t])=>`<option value="${k}"${(o.o.g?'3x2':String(o.o.k))===k?' selected':''}>${t}</option>`).join('')}</select></h4>
+  ${o.o.g?o.o.ns.map((n,a)=>`<div class="optrow"><input type="text" placeholder="ออฟชั่น ${a+1}" data-oogn="${id}|${a}" value="${esc(n)}">${[0,1].map(b=>`<input type="text" placeholder="ขั้น ${b+1}" data-oot="${id}|${a*2+b}" value="${esc(o.o.t[a*2+b])}" style="flex:0 1 80px">`).join('')}</div>`).join(''):`<div class="optrow"><span class="mut">จำนวนค่า</span><select data-oov="${id}" style="width:auto;min-height:32px">${[1,2].map(v=>`<option value="${v}"${o.o.v===v?' selected':''}>${v} ค่า</option>`).join('')}</select>${o.o.v===2?'<span class="mut" style="font-size:12px">ทั้ง 2 ค่าได้ขั้นเดียวกันเสมอ</span>':''}</div>
   <div class="optrow"><input type="text" placeholder="ค่า 1 เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div>
-  ${o.o.v===2?`<div class="optrow"><input type="text" placeholder="ค่า 2" data-oon2="${id}" value="${esc(o.o.n2)}"></div><div class="optrow">${o.o.t2.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot2="${id}|${i}" value="${esc(v)}">`).join('')}</div>`:''}</div>
+  ${o.o.v===2?`<div class="optrow"><input type="text" placeholder="ค่า 2" data-oon2="${id}" value="${esc(o.o.n2)}"></div><div class="optrow">${o.o.t2.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot2="${id}|${i}" value="${esc(v)}">`).join('')}</div>`:''}`}</div>
   <div class="rkg"><div><h4 class="ty">อันดับสีแสด (บน = ดีที่สุด)</h4>${rank(o.yr,yName,'y')}</div><div><h4 class="to">อันดับสีส้ม (บน = ดีที่สุด)</h4>${rank(o.or,oName,'o')}</div></div>
   <label class="mut">จัดอันดับชิ้นโดย <select data-omode="${id}" style="width:auto">${[['sum','ดูทั้งสองส่วนรวมกัน'],['y','สีแสดก่อน แล้วค่อยสีส้ม'],['o','สีส้มก่อน แล้วค่อยสีแสด']].map(([k,t])=>`<option value="${k}"${o.mode===k?' selected':''}>${t}</option>`).join('')}</select></label>
   <h4>ชิ้นที่มี (${p.count} ชิ้น) · ใส่ว่าแต่ละชิ้นได้ออฟชั่นอะไร</h4>
@@ -1156,7 +1158,8 @@ document.addEventListener('change',e=>{
   if(d.opvy){const[id,a]=d.opvy.split('|'),o=OPT(ct(id));if(t.value==='pvp')o.pvpY=+a;else if(o.pvpY===+a)o.pvpY=null;o.yr=null;OPT(ct(id));return upd()}
   if(d.opvp!==undefined){const o=OPT(ct(d.opvp));o.pvpY=t.value===''?null:+t.value;o.yr=null;OPT(ct(d.opvp));return upd()}
   if(d.oot){const[id,i]=d.oot.split('|');OPT(ct(id)).o.t[i]=t.value.trim();return upd()}
-  if(d.ook){const o=OPT(ct(d.ook));o.o.k=+t.value;o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
+  if(d.oogn){const[id,a]=d.oogn.split('|');OPT(ct(id)).o.ns[a]=t.value.trim();return upd()}
+  if(d.ook){const o=OPT(ct(d.ook));if(t.value==='3x2'){o.o.g=3;o.o.k=6;o.o.v=1}else{o.o.g=0;o.o.k=+t.value}o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
   if(d.omode){OPT(ct(d.omode)).mode=t.value;return upd()}
   if(d.opy){const[id,i]=d.opy.split('|');OPT(ct(id)).pc[i].y=t.value;return upd()}
   if(d.opo){const[id,i]=d.opo.split('|');OPT(ct(id)).pc[i].o=t.value;return upd()}
@@ -2508,6 +2511,7 @@ getJSON('roster.json').then(async list=>{
   if(!S.mig42){const F={"Mephisto": "C.T.P. of Competition", "Odin": "C.T.P. of Competition", "Hulk": "C.T.P. of Competition", "Scarlet Witch": "C.T.P. of Competition", "Luna Snow": "C.T.P. of Competition", "Green Goblin": "C.T.P. of Competition", "Hades (Pluto)": "C.T.P. of Competition", "Jean Grey": "C.T.P. of Competition", "Sister Grimm": "C.T.P. of Competition", "Annihilus": "C.T.P. of Competition", "Crystal": "C.T.P. of Competition", "Ms. Marvel (Kamala Khan)": "C.T.P. of Competition", "Spider-Man (Miles Morales)": "C.T.P. of Competition", "Storm": "C.T.P. of Rage", "Thor": "C.T.P. of Rage", "Deathbird": "C.T.P. of Rage", "Doctor Strange": "C.T.P. of Rage", "Ares": "C.T.P. of Rage", "Loki": "C.T.P. of Rage", "Magneto": "C.T.P. of Rage", "Bullseye": "C.T.P. of Rage", "Apocalypse": "C.T.P. of Rage", "Gladiator": "C.T.P. of Rage", "Hellstorm": "C.T.P. of Rage", "Winter Soldier": "C.T.P. of Rage"};S.chars.forEach(c=>{if(F[c.name])c.fam=F[c.name]});S.mig42=1;save()}
   // newest uniforms become the default once; a later manual change of default is kept
   if(!S.mig43){[901,902].forEach(ref=>{const c=S.chars.find(x=>x.ref===ref);if(c)setDef(c)});S.mig43=1;save()}
+  if(!S.mig45){S.ctps.forEach(p=>{if(/^Mighty C\.T\.P\. of (Insight|Liberation)$/.test(p.name)){const o=OPT(p);if(!o.o.g){o.o.g=3;o.o.k=6;o.o.v=1;o.or=null;o.pc.forEach(pc=>pc.o='')}OPT(p)}});S.mig45=1;save()}
   if(!S.mig44){S.ctps.forEach(p=>{if(/C\.T\.P\. of Rage$/.test(p.name)){const o=OPT(p);if(o.o.v!==2)o.o.v=2;OPT(p)}});S.mig44=1;save()}
   
   save();renderAll();
