@@ -471,7 +471,7 @@ function charOpts(sel,slot){
   const order=slot<2?['leader','support','dps']:['dps','support','leader'];
   return`<option value="">— ว่าง —</option>`+order.map(ro=>{const l=S.chars.filter(c=>hasR(c,ro)).sort((a,b)=>a.name.localeCompare(b.name));return l.length?`<optgroup label="${ROLE[ro]}">${l.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}).join('');
 }
-function ctpOpts(sel,none='— ไม่ใส่ —'){return`<option value="">${none}</option>`+S.ctps.map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)} (${p.count})</option>`).join('')}
+function ctpOpts(sel,none='— ไม่ใส่ —',pv){return`<option value="">${none}</option>`+S.ctps.filter(p=>!pv||p.id===sel||!pvpCount(p)||pvpFree(p,pv)>0).map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)} (${p.count})</option>`).join('')}
 
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
@@ -993,21 +993,26 @@ function pcScore(o,pc){const yi=pc.y===''?-1:o.yr.indexOf(pc.y),yr=yi<0?o.yr.len
   return o.mode==='y'?yr*100+or:o.mode==='o'?or*100+yr:yr/ny+or/no}
 function pcSorted(p){const o=OPT(p);return o.pc.slice().sort((a,b)=>pcScore(o,a)-pcScore(o,b))}
 const pcLabel=(p,id)=>{if(!p||!p.opt||!id)return'';const o=p.opt,pc=o.pc.find(x=>x.id===id);if(!pc)return'';const r=pcSorted(p).indexOf(pc)+1;return`ชิ้นอันดับ ${r}: ${yName(o,pc.y)} · ${oName(o,pc.o)}`};
+
+// support C.T.P. pieces whose yellow line is the PVP option are PVP pieces: only PVP characters wear them
+const isPvpPc=(p,pc)=>!!(p&&p.opt&&p.opt.pvpY!=null&&pc&&pc.y&&+pc.y.split('.')[0]===p.opt.pvpY);
+const pvpCount=p=>p&&p.opt?p.opt.pc.filter(x=>isPvpPc(p,x)).length:0;
+const pvpFree=(p,c)=>{const mine=new Set(sib(c).map(x=>x.ctpPc));const used=new Set(S.chars.filter(x=>x.ctp===p.id&&x.ctpPc&&!mine.has(x.ctpPc)).map(x=>x.ctpPc));return p.opt.pc.filter(x=>isPvpPc(p,x)&&!used.has(x.id)).length};
 function assignPieces(){const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r.l.s].map(ch).filter(Boolean).map(hk)).forEach(k=>days[k]=(days[k]||0)+1));
   S.ctps.forEach(p=>{if(!p.opt)return;const sorted=pcSorted(p),grp={};
     S.chars.forEach(c=>{if(c.ctp===p.id)(grp[hk(c)]=grp[hk(c)]||[]).push(c)});
     // manual picks first (a maxed character keeps the exact piece chosen for it), then the rest by days fielded
     const taken=new Set(),free=[];
     Object.keys(grp).forEach(k=>{const m=grp[k].find(c=>c.pcLock&&sorted.some(x=>x.id===c.pcLock)&&!taken.has(c.pcLock));if(m){taken.add(m.pcLock);grp[k].forEach(c=>c.ctpPc=m.pcLock)}else free.push(k)});
-    const rest=sorted.filter(x=>!taken.has(x.id));
-    free.sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach((k,i)=>{const pc=rest[i];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
+    const restE=sorted.filter(x=>!taken.has(x.id)&&!isPvpPc(p,x)),restP=sorted.filter(x=>!taken.has(x.id)&&isPvpPc(p,x));let ie=0,ip=0;
+    free.sort((a,b)=>(days[b]||0)-(days[a]||0)).forEach(k=>{const pv=useOf(grp[k][0])==='pvp'&&pvpCount(p)>0,pc=pv?restP[ip++]:restE[ie++];grp[k].forEach(c=>c.ctpPc=pc?pc.id:null)})});
   S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null;if(c.pcLock&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.pcLock)))c.pcLock=null})}
 function ctpEditor(p){const o=OPT(p),id=p.id;
   const rank=(list,nm,kind)=>`<ol class="rk">${list.map((x,i)=>`<li><span>${esc(nm(o,x))}</span><button class="sm" data-rk="${id}|${kind}|${i}|-1"${i?'':' disabled'} aria-label="เลื่อนขึ้น">▲</button><button class="sm" data-rk="${id}|${kind}|${i}|1"${i<list.length-1?'':' disabled'} aria-label="เลื่อนลง">▼</button></li>`).join('')}</ol>`;
   const yOpts=sel=>`<option value="">— แสด —</option>`+o.yr.concat(o.pvpY!=null&&o.y[o.pvpY]?o.y[o.pvpY].t.map((_,b)=>o.pvpY+'.'+b).reverse():[]).map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(yName(o,x))}</option>`).join('');
   const oOpts=sel=>`<option value="">— ส้ม —</option>`+o.or.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(oName(o,x))}</option>`).join('');
   return`<div class="ctped">
-  <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4><div class="optrow"><span class="mut">ออฟชั่นที่ใช้แค่ PVP (ไม่นับในอันดับ)</span><select data-opvp="${id}" style="width:auto;min-height:32px">${[["","ไม่มี"],["0","ออฟชั่น 1"],["1","ออฟชั่น 2"]].map(([v,t])=>`<option value="${v}"${String(o.pvpY??"")===v?" selected":""}>${t}</option>`).join("")}</select></div>${o.y.map((y,a)=>`<div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
+  <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4>${o.y.map((y,a)=>`<div class="optrow"><select data-opvy="${id}|${a}" style="flex:0 0 auto;width:auto;min-height:36px" aria-label="ออฟชั่นนี้ใช้ใน"><option value="pve"${o.pvpY===a?"":" selected"}>PVE</option><option value="pvp"${o.pvpY===a?" selected":""}>PVP</option></select><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
   <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><span class="mut">จำนวนค่า</span><select data-oov="${id}" style="width:auto;min-height:32px">${[1,2].map(v=>`<option value="${v}"${o.o.v===v?' selected':''}>${v} ค่า</option>`).join('')}</select>${o.o.v===2?'<span class="mut" style="font-size:12px">ทั้ง 2 ค่าได้ขั้นเดียวกันเสมอ</span>':''}</div>
   <div class="optrow"><input type="text" placeholder="ค่า 1 เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div>
   ${o.o.v===2?`<div class="optrow"><input type="text" placeholder="ค่า 2" data-oon2="${id}" value="${esc(o.o.n2)}"></div><div class="optrow">${o.o.t2.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot2="${id}|${i}" value="${esc(v)}">`).join('')}</div>`:''}</div>
@@ -1131,6 +1136,7 @@ document.addEventListener('change',e=>{
   if(d.oon2){OPT(ct(d.oon2)).o.n2=t.value.trim();return upd()}
   if(d.oot2){const[id,i]=d.oot2.split('|');OPT(ct(id)).o.t2[i]=t.value.trim();return upd()}
   if(d.oov){OPT(ct(d.oov)).o.v=+t.value;return upd()}
+  if(d.opvy){const[id,a]=d.opvy.split('|'),o=OPT(ct(id));if(t.value==='pvp')o.pvpY=+a;else if(o.pvpY===+a)o.pvpY=null;o.yr=null;OPT(ct(id));return upd()}
   if(d.opvp!==undefined){const o=OPT(ct(d.opvp));o.pvpY=t.value===''?null:+t.value;o.yr=null;OPT(ct(d.opvp));return upd()}
   if(d.oot){const[id,i]=d.oot.split('|');OPT(ct(id)).o.t[i]=t.value.trim();return upd()}
   if(d.ook){const o=OPT(ct(d.ook));o.o.k=+t.value;o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
@@ -1218,7 +1224,7 @@ function renderDetail(){const c=ch(dSel);if(!c){closeDetail();return}
       </div></section>
     <section class="dsec"><h3>C.T.P.</h3><div class="row usem" style="margin:0 0 8px"><span class="mut">ใช้ตัวนี้ใน</span>${[["pve","PVE"],["pvp","PVP"],["both","ทั้งสอง"]].map(([v,t])=>`<button class="chip${useOf(c)===v?" on":""}" data-use="${v}" data-id="${c.id}" aria-pressed="${useOf(c)===v}">${t}</button>`).join("")}${useOf(c)==="pvp"?`<span class="mut" style="font-size:12px">ไม่อยู่ใน Auto Equip · เลือกเกียร์เองเท่านั้น</span>`:""}</div><div class="dgrid">
       <div class="card" style="display:grid;gap:10px;align-content:start">
-        <div class="usew">${(()=>{const pveB=`<div class="slotc"><div class="row" style="justify-content:space-between"><b>@L1@</b><span class="mut">@L2@</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(sib(c).find(x=>x.pcLock)||{}).pcLock||'';const ap=(sib(c).find(x=>x.ctpPc)||{}).ctpPc,ar=ap&&!lk?pcSorted(p).findIndex(x=>x.id===ap)+1:0;return`<select data-dpl="${c.id}" aria-label="ลำดับชิ้น"><option value="">${ar?`Auto · ตอนนี้ได้ชิ้นอันดับ ${ar} (เลือกชิ้นเองได้)`:"ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)"}</option>${pcSorted(p).map((x,i)=>`<option value="${x.id}"${x.id===lk?' selected':''}>ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')}</select>`})()}${c.ctp&&c.lock?'<span class="mut" style="font-size:12px">🔒 เลือกเอง · Auto Equip จะไม่เปลี่ยน</span>':''}</div>
+        <div class="usew">${(()=>{const pveB=`<div class="slotc"><div class="row" style="justify-content:space-between"><b>@L1@</b><span class="mut">@L2@</span></div><select data-f="ctp" data-id="${c.id}" aria-label="C.T.P. ช่อง PVE">${ctpOpts(c.ctp,undefined,useOf(c)==='pvp'?c:null)}</select>${(()=>{const p=ct(c.ctp);if(!p||!p.opt||!p.opt.pc.length)return'';const lk=(sib(c).find(x=>x.pcLock)||{}).pcLock||'';const ap=(sib(c).find(x=>x.ctpPc)||{}).ctpPc,ar=ap&&!lk?pcSorted(p).findIndex(x=>x.id===ap)+1:0;return`<select data-dpl="${c.id}" aria-label="ลำดับชิ้น"><option value="">${ar?`Auto · ตอนนี้ได้ชิ้นอันดับ ${ar} (เลือกชิ้นเองได้)`:"ชิ้นไหนก็ได้ (ไล่ตามวันที่ลง)"}</option>${(()=>{const pv=useOf(c)==='pvp',mine=new Set(sib(c).map(x=>x.ctpPc)),used=new Set(S.chars.filter(x=>x.ctp===p.id&&x.ctpPc&&!mine.has(x.ctpPc)).map(x=>x.ctpPc));return pcSorted(p).map((x,i)=>[x,i]).filter(([x])=>pvpCount(p)?(pv?isPvpPc(p,x)&&(!used.has(x.id)||x.id===lk):!isPvpPc(p,x)):true).map(([x,i])=>`<option value="${x.id}"${x.id===lk?' selected':''}>${isPvpPc(p,x)?'PVP · ':''}ชิ้นอันดับ ${i+1}: ${esc(yName(p.opt,x.y))} · ${esc(oName(p.opt,x.o))}</option>`).join('')})()}</select>`})()}${c.ctp&&c.lock?'<span class="mut" style="font-size:12px">🔒 เลือกเอง · Auto Equip จะไม่เปลี่ยน</span>':''}</div>
         `,pvpB=`<div class="slotc${c.slot2?'':' locked'}"><div class="row" style="justify-content:space-between"><b>@P1@</b>${c.slot2?'<button class="sm" data-slot2="0" title="ถ้ากดปลดผิด">ล็อกกลับ</button>':'<span class="mut">🔒 ปลดด้วย 1,000 เพชร</span>'}</div>
           ${c.slot2?`<select data-ctp2="${c.id}" aria-label="C.T.P. ช่อง PVP">${ctpOpts(c.ctp2)}</select>`:'<button class="pri" data-slot2="1">ปลดล็อกช่องนี้แล้วในเกม</button>'}</div>
         `;return c.slot2?pvpB.replace('@P1@','ช่อง 1 · PVP')+pveB.replace('@L1@','ช่อง 2 · PVE').replace('@L2@','ใช้คิด Alliance Battle'):pveB.replace('@L1@','ช่อง 1 · ทุกโหมด').replace('@L2@','ฟรี · ชิ้นเดียวนับทุกโหมด')+pvpB.replace('@P1@','ช่อง 2 · PVP')})()}</div><div class="usew"><label class="mut">เหมาะกับ C.T.P. (1–2) สำหรับ Auto Equip · เลือกแค่ชนิด<div class="prefs" style="grid-template-columns:1fr 1fr">${(()=>{const g=sib(c),f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';return[[0,f1],[1,f2]].map(([k,v])=>`<select data-dfam="${k}" data-id="${c.id}">${famOpts(v).replace('— ยังไม่เลือก —',k?'— อันดับ 2 (ไม่บังคับ) —':'— อันดับ 1 —')}</select>`).join('')})()}</div></label>
@@ -1355,10 +1361,10 @@ const useOf=c=>{const x=sib(c).find(y=>y.use);return x?x.use:(sib(c).some(y=>y.s
 function autoEquip(all){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
   const L=aGroups();
   if(all)L.forEach(({g})=>g.forEach(x=>{x.lock=false;x.pcLock=null}));
-  const left={};S.ctps.forEach(p=>left[p.id]=p.count);const vars=[];
-  for(const{g,c}of L){const lk=g.find(x=>x.lock)||(useOf(c)==='pvp'?g.find(x=>x.ctp):null);if(lk&&lk.ctp&&left[lk.ctp]!==undefined)left[lk.ctp]--}
+  const left={};S.ctps.forEach(p=>left[p.id]=p.count-pvpCount(p));const vars=[];
+  for(const{g,c}of L){const lk=g.find(x=>x.lock)||(useOf(c)==='pvp'?g.find(x=>x.ctp):null);if(lk&&lk.ctp&&left[lk.ctp]!==undefined&&!(useOf(c)==='pvp'&&pvpCount(ct(lk.ctp))))left[lk.ctp]--}
   const tiersOf=f=>S.ctps.filter(p=>famOf(p.name)===f).sort((a,b)=>tierOf(a.name)-tierOf(b.name)).map(p=>p.id);
-  {const inL=new Set(L.map(x=>x.k)),seen=new Set();S.chars.forEach(c=>{const k=hk(c);if(inL.has(k)||seen.has(k))return;seen.add(k);const x=sib(c).find(y=>y.ctp&&(y.lock||useOf(c)==='pvp'));if(x&&left[x.ctp]!==undefined)left[x.ctp]--})}
+  {const inL=new Set(L.map(x=>x.k)),seen=new Set();S.chars.forEach(c=>{const k=hk(c);if(inL.has(k)||seen.has(k))return;seen.add(k);const x=sib(c).find(y=>y.ctp&&(y.lock||useOf(c)==='pvp'));if(x&&left[x.ctp]!==undefined&&!(useOf(c)==='pvp'&&pvpCount(ct(x.ctp))))left[x.ctp]--})}
   for(const{k,g,c,days}of L){if(g.some(x=>x.lock)||useOf(c)==='pvp')continue;
     const f1=gFamAny(g),f2=(g.find(x=>x.fam2)||{}).fam2||'';let opts=[];
     if(f1)opts=tiersOf(f1);if(f2&&f2!==f1)opts=opts.concat(tiersOf(f2));
