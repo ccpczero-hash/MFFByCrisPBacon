@@ -159,6 +159,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .rn.now{box-shadow:inset 0 -3px 0 var(--gold)}.rn.bad{border-color:var(--bad);color:#ffb3bb}.rn.bad.on{color:#fff}
 .pvbtns button.on{outline:2px solid #7fd0ff}
 .pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;max-width:520px}.pvbtns button{white-space:nowrap;min-width:0;padding:0 10px}
+.pvpl{opacity:.55}.pvpt{font-size:11px;padding:1px 6px;border-radius:6px;background:#3b1a32;color:#ff9aa8;border:1px solid #ff5c6c}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -416,7 +417,7 @@ const SCAT={atk:'โจมตี',def:'ป้องกัน',clr:'ลบดี�
 const SSRC={t1:'Passive Tier 1',t2:'Passive Tier 2',art:'Artifact',uni:'Uniform effect'};
 function SKL(c,k){const key=k==='lead'?'lsk':'ssk';if(!c[key]){const o=c[k];c[key]={cats:[],lines:o&&(o.eff||o.tgt)?[{src:k==='sup'?'t1':'',eff:o.eff||'',to:o.tgt||''}]:[]}}return c[key]}
 const isSelf=t=>/^\s*self\s*$/i.test(t||'');
-function supState(c){const fx=fxList(c),L=SKL(c,'sup').lines.filter(l=>(l.to||'').trim()&&!(fx.length&&l.src==='art')).concat(fx.filter(f=>(f.to||'').trim()).map(f=>({to:f.to})));return !L.length?'':L.every(l=>isSelf(l.to))?'self':'sup'}
+function supState(c){const fx=fxPve(c),L=SKL(c,'sup').lines.filter(l=>(l.to||'').trim()&&!(fx.length&&l.src==='art')).concat(fx.filter(f=>(f.to||'').trim()).map(f=>({to:f.to})));return !L.length?'':L.every(l=>isSelf(l.to))?'self':'sup'}
 function syncSup(c){const st=supState(c);if(!st)return;const r=RL(c),i=r.indexOf('support');if(st==='self'&&i>=0)r.splice(i,1);if(st==='sup'&&i<0)r.push('support')}
 function skillBox(c,k){const S=SKL(c,k),sup=k==='sup',st=sup?supState(c):'',n=sib(c).length;
   return`<div class="sbox"><div class="row" style="justify-content:space-between"><h4>${sup?'สกิลซัพพอร์ต':'สกิลลีดเดอร์'}</h4>${n>1&&!unnamed(c)?`<button class="sm" data-scopy="${c.id}|${k}">คัดลอกไปทุกชุดของตัวนี้</button>`:''}</div>
@@ -517,7 +518,7 @@ function afTags(e){const g={to:[e.to||'—'],ef:[...new Set((e.items||[]).filter
     else if(/Guard Break Immunity/i.test(x))g.sp.push('Guard Break Immunity');
     else if(/Immunity to Incapacitation/i.test(x))g.sp.push('Immunity to Incapacitation')});
   return g}
-function afBuild(){const raw=new Map();S.chars.forEach(c=>{if(!raw.has(c.name))raw.set(c.name,fxList(c))});
+function afBuild(){const raw=new Map();S.chars.forEach(c=>{if(!raw.has(c.name))raw.set(c.name,fxPve(c))});
   const vc=new Map();raw.forEach(L=>L.forEach(e=>(e.items||[]).forEach(i=>{const t=(i.t||'').trim();if(!t)return;const k=efKey(t);if(!vc.has(k))vc.set(k,new Map());const m=vc.get(k);m.set(t,(m.get(t)||0)+1)})));
   efCanon=new Map();vc.forEach((m,k)=>efCanon.set(k,/^increase (flame|cold|lightning|mind) damage$/.test(k)?'Increases '+k.split(' ')[1][0].toUpperCase()+k.split(' ')[1].slice(1)+' Damage by':[...m].sort((a,b)=>efScore(b[0])-efScore(a[0])||b[1]-a[1]||a[0].localeCompare(b[0]))[0][0]));
   aidx=new Map();raw.forEach((L,name)=>aidx.set(name,L.map(e=>({e,g:afTags(e)}))))}
@@ -907,18 +908,19 @@ const ARTFX={
 const fmtN=n=>String(Math.round(n*100)/100);
 const fxNorm=L=>{const out=[];L.map(f=>f.items?f:{to:f.to||'',note:f.note||'',items:[{t:f.t,b:f.b||{},a:f.a||{},cap:f.cap}]}).forEach(f=>{const k=(f.to||'').trim().toLowerCase(),o=k&&out.find(x=>(x.to||'').trim().toLowerCase()===k);if(o){if(o!==f)o.items.push(...f.items)}else out.push(f)});return out};
 const fxList=c=>{const o=S.artfx&&S.artfx[c.name];if(o){const n=fxNorm(o);if(ARTFX[c.name]&&!n.some(e=>e.items.some(it=>it.b&&Object.keys(it.b).length))){delete S.artfx[c.name];return fxNorm(ARTFX[c.name])}S.artfx[c.name]=n;return n}return fxNorm(ARTFX[c.name]||[])};
+const fxPve=c=>fxList(c).filter(f=>!f.pvp);
 const fxOwn=c=>{S.artfx=S.artfx||{};S.artfx[c.name]=S.artfx[c.name]?fxNorm(S.artfx[c.name]):JSON.parse(JSON.stringify(fxNorm(ARTFX[c.name]||[])));return S.artfx[c.name]};
 let afxEdit=null;
 const num=v=>v===''||v==null||isNaN(+v)?0:+v;
 function fxVal(f,st,inst){if(!st||f.b==null||f.b[st]==null||f.b[st]==='')return null;const a=num(f.a&&f.a[st]),cap=f.cap===''||f.cap==null?Infinity:num(f.cap);return num(f.b[st])+Math.min(cap,inst*a/100)}
 function artBlocks(c){const fx=fxList(c),e=EQ(c),st=e.art.star||0,inst=Math.max(0,+e.art.inst||0);
-  return fx.map((f,i)=>`<div class="aline"><b>Artifacts ${i+1}.</b><div><div class="mut">Applies to: ${esc(f.to||'ยังไม่ระบุ')}</div>${f.note?`<div class="mut" style="font-size:12px">${esc(f.note)}</div>`:''}${f.items.map(it=>{const v=fxVal(it,st,inst);return`<div>${esc(it.t||'(ไม่มีชื่อ)')} ${v==null?'<span class="mut">ยังไม่มีข้อมูล'+(st?'':' (ยังไม่เลือกดาว)')+'</span>':'<b>'+fmtN(v)+'%</b>'}</div>`}).join('')}</div></div>`).join('')}
+  return fx.map((f,i)=>`<div class="aline${f.pvp?' pvpl':''}"><b>Artifacts ${i+1}.${f.pvp?' <span class="pvpt">PVP</span>':''}</b><div><div class="mut">Applies to: ${esc(f.to||'ยังไม่ระบุ')}</div>${f.note?`<div class="mut" style="font-size:12px">${esc(f.note)}</div>`:''}${f.items.map(it=>{const v=fxVal(it,st,inst);return`<div>${esc(it.t||'(ไม่มีชื่อ)')} ${v==null?'<span class="mut">ยังไม่มีข้อมูล'+(st?'':' (ยังไม่เลือกดาว)')+'</span>':'<b>'+fmtN(v)+'%</b>'}</div>`}).join('')}</div></div>`).join('')}
 function artRows(c){if(!fxList(c).length)return'';const e=EQ(c),st=e.art.star||0,inst=Math.max(0,+e.art.inst||0);
   return artBlocks(c)+`<div class="mut" style="font-size:12px">ค่า Artifact มาจากส่วน “อุปกรณ์ › Artifact” ด้านล่าง (ดาว ${st||'—'} · Instinct ${inst||'—'}) ตั้งค่าและเป้าหมายที่นั่น</div>`}
 function artFx(c,e){const fx=fxList(c),st=e.art.star||0,inst=Math.max(0,+e.art.inst||0),id=c.id,ed=afxEdit===id;
   const rows=!fx.length?'<span class="mut">ยังไม่ได้ใส่เอฟเฟกต์ของ Artifact ตัวนี้</span>':!st?'<span class="mut">เลือกดาวเพื่อดูค่าที่ได้จริง</span>':artBlocks(c);
   const f4=(i,j,k,vals)=>`<div class="afx4">${[3,4,5,6].map(n=>`<label class="mut">${n}★<input type="number" step="any" min="0" data-afx="${id}|${i}|${j}|${k}${n}" value="${vals&&vals[n]!=null?vals[n]:''}"></label>`).join('')}</div>`;
-  const editor=ed?fx.map((f,i)=>`<div class="sbox"><b>Artifacts ${i+1}.</b><label class="mut">Applies to (เช่น All Allies, Hero, Self)<input type="text" list="toList" data-afx="${id}|${i}|-|to" value="${esc(f.to||'')}"></label><label class="mut">เงื่อนไขเพิ่มเติม (เช่น เมื่อไหร่ทำงาน, คูลดาวน์) · ไม่บังคับ<input type="text" data-afx="${id}|${i}|-|note" value="${esc(f.note||'')}"></label>${f.items.map((it,j)=>`<div class="sbox"><input type="text" data-afx="${id}|${i}|${j}|t" value="${esc(it.t)}" placeholder="ข้อความเอฟเฟกต์ เช่น Increase basic damage dealt to Boss types"><div class="mut">ค่าฐาน (%) ตามดาว</div>${f4(i,j,'b',it.b)}<div class="mut">เพิ่มต่อ Total Instinct (%) ตามดาว · เว้นว่างถ้าไม่มี</div>${f4(i,j,'a',it.a)}<label class="mut">เพดานส่วนเพิ่ม (%) · เว้นว่าง = ไม่มีเพดาน<input type="number" step="any" min="0" data-afx="${id}|${i}|${j}|cap" value="${it.cap??''}"></label><button class="sm" data-afxdel="${id}|${i}|${j}">ลบบรรทัดนี้</button></div>`).join('')}<div class="row"><button class="sm" data-afxadd="${id}|${i}">+ เพิ่มบรรทัดในข้อนี้</button><button class="sm" data-afxdel="${id}|${i}|-">ลบ Artifacts ข้อนี้</button></div></div>`).join('')+`<button class="sm" data-afxe="${id}">+ เพิ่ม Artifacts ข้อใหม่</button>`:'';
+  const editor=ed?fx.map((f,i)=>`<div class="sbox"><b>Artifacts ${i+1}.</b><label class="mut">Applies to (เช่น All Allies, Hero, Self)<input type="text" list="toList" data-afx="${id}|${i}|-|to" value="${esc(f.to||'')}"></label><label class="mut">เงื่อนไขเพิ่มเติม (เช่น เมื่อไหร่ทำงาน, คูลดาวน์) · ไม่บังคับ<input type="text" data-afx="${id}|${i}|-|note" value="${esc(f.note||'')}"></label><label class="chk"><input type="checkbox" data-afxpvp="${id}|${i}"${f.pvp?' checked':''}> ใช้แค่ PVP (ไม่นับในการจัดทีม Alliance Battle)</label>${f.items.map((it,j)=>`<div class="sbox"><input type="text" data-afx="${id}|${i}|${j}|t" value="${esc(it.t)}" placeholder="ข้อความเอฟเฟกต์ เช่น Increase basic damage dealt to Boss types"><div class="mut">ค่าฐาน (%) ตามดาว</div>${f4(i,j,'b',it.b)}<div class="mut">เพิ่มต่อ Total Instinct (%) ตามดาว · เว้นว่างถ้าไม่มี</div>${f4(i,j,'a',it.a)}<label class="mut">เพดานส่วนเพิ่ม (%) · เว้นว่าง = ไม่มีเพดาน<input type="number" step="any" min="0" data-afx="${id}|${i}|${j}|cap" value="${it.cap??''}"></label><button class="sm" data-afxdel="${id}|${i}|${j}">ลบบรรทัดนี้</button></div>`).join('')}<div class="row"><button class="sm" data-afxadd="${id}|${i}">+ เพิ่มบรรทัดในข้อนี้</button><button class="sm" data-afxdel="${id}|${i}|-">ลบ Artifacts ข้อนี้</button></div></div>`).join('')+`<button class="sm" data-afxe="${id}">+ เพิ่ม Artifacts ข้อใหม่</button>`:'';
   return`<label class="mut">Total Instinct ของตัวนี้<input type="number" min="0" inputmode="numeric" data-eqt="${id}|art.inst" value="${inst||''}" placeholder="เช่น 1000"></label>${rows}<button class="sm" data-afxedit="${id}">${ed?'ปิดตัวแก้ค่า':'แก้ค่า/เพิ่มเอฟเฟกต์ Artifact'}</button>${editor}`}
 const TVS={combat:['speed'],speed:['blast'],blast:['combat'],universal:['combat','blast','speed']};
 function typeBox(c,e){const t=A(c).type,L=e.type||0;if(!t||!TVS[t])return'<span class="mut">ยังไม่มีข้อมูล Type ของตัวนี้</span>';
@@ -977,14 +979,16 @@ let ctpEd=null;
 function OPT(p){const o=p.opt||(p.opt={});o.y=o.y||[{n:'',t:['','','']},{n:'',t:['','','']}];o.o=o.o||{n:'',k:3,t:['','','']};
   if(o.o.t.length!==o.o.k){o.o.t=Array.from({length:o.o.k},(_,i)=>o.o.t[i]||'')}
   o.o.v=o.o.v||1;o.o.n2=o.o.n2||'';if(!o.o.t2||o.o.t2.length!==o.o.k)o.o.t2=Array.from({length:o.o.k},(_,i)=>(o.o.t2||[])[i]||'');
-  const yid=[];o.y.forEach((y,a)=>y.t.forEach((_,b)=>yid.push(a+'.'+b)));
-  if(!o.yr||o.yr.length!==yid.length||!yid.every(x=>o.yr.includes(x)))o.yr=[2,1,0].flatMap(b=>[0,1].map(a=>a+'.'+b));
+  // support C.T.P. (Liberation/Insight/Ascent): one yellow option is PVP-only, so only the PVE option's 3 tiers are ranked
+  if(o.pvpY===undefined)o.pvpY=SUPF.includes(famOf(p.name).replace(/^C\.T\.P\. of /,''))?1:null;
+  const yid=[];o.y.forEach((y,a)=>{if(a===o.pvpY)return;y.t.forEach((_,b)=>yid.push(a+'.'+b))});
+  if(!o.yr||o.yr.length!==yid.length||!yid.every(x=>o.yr.includes(x)))o.yr=[2,1,0].flatMap(b=>[0,1].filter(a=>a!==o.pvpY).map(a=>a+'.'+b));
   const oid=o.o.t.map((_,i)=>String(i));if(!o.or||o.or.length!==oid.length||!oid.every(x=>o.or.includes(x)))o.or=oid.slice().reverse();
   o.pc=o.pc||[];while(o.pc.length<p.count)o.pc.push({id:uid(),y:'',o:''});if(o.pc.length>p.count)o.pc.length=p.count;
   o.mode=o.mode||'sum';return o}
-const yName=(o,id)=>{if(id==='')return'—';const[a,b]=id.split('.');const y=o.y[a];return`${y.n||('แสด '+(+a+1))} ขั้น ${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
+const yName=(o,id)=>{if(id==='')return'—';const[a,b]=id.split('.');const y=o.y[a];return`${y.n||('แสด '+(+a+1))}${+a===o.pvpY?' [PVP]':''} ขั้น ${+b+1}${y.t[b]?' ('+y.t[b]+')':''}`};
 const oName=(o,id)=>{if(id==='')return'—';const two=o.o.v===2,a=o.o.t[id],b=two?(o.o.t2||[])[id]:'';return`${o.o.n||'ส้ม'}${two?' + '+(o.o.n2||'ค่า 2'):''} ขั้น ${+id+1}${a||b?' ('+[a,b].filter(Boolean).join(' / ')+')':''}`};
-function pcScore(o,pc){const yr=pc.y===''?o.yr.length:o.yr.indexOf(pc.y),or=pc.o===''?o.or.length:o.or.indexOf(pc.o),ny=o.yr.length,no=o.or.length;
+function pcScore(o,pc){const yi=pc.y===''?-1:o.yr.indexOf(pc.y),yr=yi<0?o.yr.length:yi,or=pc.o===''?o.or.length:o.or.indexOf(pc.o),ny=o.yr.length,no=o.or.length;
   return o.mode==='y'?yr*100+or:o.mode==='o'?or*100+yr:yr/ny+or/no}
 function pcSorted(p){const o=OPT(p);return o.pc.slice().sort((a,b)=>pcScore(o,a)-pcScore(o,b))}
 const pcLabel=(p,id)=>{if(!p||!p.opt||!id)return'';const o=p.opt,pc=o.pc.find(x=>x.id===id);if(!pc)return'';const r=pcSorted(p).indexOf(pc)+1;return`ชิ้นอันดับ ${r}: ${yName(o,pc.y)} · ${oName(o,pc.o)}`};
@@ -999,10 +1003,10 @@ function assignPieces(){const days={};S.rounds.forEach(r=>new Set([...r.e.s,...r
   S.chars.forEach(c=>{if(c.ctpPc&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.ctpPc)))c.ctpPc=null;if(c.pcLock&&!(ct(c.ctp)&&ct(c.ctp).opt&&ct(c.ctp).opt.pc.some(x=>x.id===c.pcLock)))c.pcLock=null})}
 function ctpEditor(p){const o=OPT(p),id=p.id;
   const rank=(list,nm,kind)=>`<ol class="rk">${list.map((x,i)=>`<li><span>${esc(nm(o,x))}</span><button class="sm" data-rk="${id}|${kind}|${i}|-1"${i?'':' disabled'} aria-label="เลื่อนขึ้น">▲</button><button class="sm" data-rk="${id}|${kind}|${i}|1"${i<list.length-1?'':' disabled'} aria-label="เลื่อนลง">▼</button></li>`).join('')}</ol>`;
-  const yOpts=sel=>`<option value="">— แสด —</option>`+o.yr.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(yName(o,x))}</option>`).join('');
+  const yOpts=sel=>`<option value="">— แสด —</option>`+o.yr.concat(o.pvpY!=null&&o.y[o.pvpY]?o.y[o.pvpY].t.map((_,b)=>o.pvpY+'.'+b).reverse():[]).map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(yName(o,x))}</option>`).join('');
   const oOpts=sel=>`<option value="">— ส้ม —</option>`+o.or.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(oName(o,x))}</option>`).join('');
   return`<div class="ctped">
-  <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4>${o.y.map((y,a)=>`<div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
+  <div class="cy"><h4>ส่วนสีแสด · 2 ออฟชั่น ออฟชั่นละ 3 ขั้น</h4><div class="optrow"><span class="mut">ออฟชั่นที่ใช้แค่ PVP (ไม่นับในอันดับ)</span><select data-opvp="${id}" style="width:auto;min-height:32px">${[["","ไม่มี"],["0","ออฟชั่น 1"],["1","ออฟชั่น 2"]].map(([v,t])=>`<option value="${v}"${String(o.pvpY??"")===v?" selected":""}>${t}</option>`).join("")}</select></div>${o.y.map((y,a)=>`<div class="optrow"><input type="text" placeholder="ชื่อออฟชั่น ${a+1} เช่น Critical Rate" data-oyn="${id}|${a}" value="${esc(y.n)}">${y.t.map((v,b)=>`<input type="text" placeholder="ขั้น ${b+1}" data-oyt="${id}|${a}|${b}" value="${esc(v)}">`).join('')}</div>`).join('')}</div>
   <div class="co"><h4>ส่วนสีส้ม · <select data-ook="${id}" style="width:auto;min-height:32px">${[3,6].map(k=>`<option${o.o.k===k?' selected':''}>${k}</option>`).join('')}</select> ขั้น</h4><div class="optrow"><span class="mut">จำนวนค่า</span><select data-oov="${id}" style="width:auto;min-height:32px">${[1,2].map(v=>`<option value="${v}"${o.o.v===v?' selected':''}>${v} ค่า</option>`).join('')}</select>${o.o.v===2?'<span class="mut" style="font-size:12px">ทั้ง 2 ค่าได้ขั้นเดียวกันเสมอ</span>':''}</div>
   <div class="optrow"><input type="text" placeholder="ค่า 1 เช่น Fury" data-oon="${id}" value="${esc(o.o.n)}"></div><div class="optrow">${o.o.t.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot="${id}|${i}" value="${esc(v)}">`).join('')}</div>
   ${o.o.v===2?`<div class="optrow"><input type="text" placeholder="ค่า 2" data-oon2="${id}" value="${esc(o.o.n2)}"></div><div class="optrow">${o.o.t2.map((v,i)=>`<input type="text" placeholder="ขั้น ${i+1}" data-oot2="${id}|${i}" value="${esc(v)}">`).join('')}</div>`:''}</div>
@@ -1088,6 +1092,7 @@ picker.onchange=async()=>{const c=ch(picker.dataset.id),f=picker.files[0];if(c&&
 // events
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
+  if(d.afxpvp){const[id,i]=d.afxpvp.split('|');fxOwn(ch(id))[+i].pvp=t.checked;sib(ch(id)).forEach(syncSup);return upd()}
   if(d.afx){const[id,i,j,k]=d.afx.split('|'),en=fxOwn(ch(id))[+i],v=t.value.trim();if(j==='-'){if(k==='note')en.note=v;else{en.to=v;sib(ch(id)).forEach(syncSup)}}else{const f=en.items[+j];if(k==='t')f.t=v;else if(k==='cap')f.cap=v===''?'':+v;else{const o=k[0],n=k.slice(1);f[o]=f[o]||{};if(v==='')delete f[o][n];else f[o][n]=+v}}return upd()}
   if(d.note){const[i,m]=d.note.split('.');S.rounds[i][m].n=t.value;return upd()}
   if(d.fm!==undefined&&t.tagName==='SELECT'){const[i,m]=d.fm.split('.');S.rounds[i][m].fm=t.value||undefined;return upd()}
@@ -1117,6 +1122,7 @@ document.addEventListener('change',e=>{
   if(d.oon2){OPT(ct(d.oon2)).o.n2=t.value.trim();return upd()}
   if(d.oot2){const[id,i]=d.oot2.split('|');OPT(ct(id)).o.t2[i]=t.value.trim();return upd()}
   if(d.oov){OPT(ct(d.oov)).o.v=+t.value;return upd()}
+  if(d.opvp!==undefined){const o=OPT(ct(d.opvp));o.pvpY=t.value===''?null:+t.value;o.yr=null;OPT(ct(d.opvp));return upd()}
   if(d.oot){const[id,i]=d.oot.split('|');OPT(ct(id)).o.t[i]=t.value.trim();return upd()}
   if(d.ook){const o=OPT(ct(d.ook));o.o.k=+t.value;o.or=null;o.pc.forEach(pc=>{if(pc.o!==''&&+pc.o>=o.o.k)pc.o=''});OPT(ct(d.ook));return upd()}
   if(d.omode){OPT(ct(d.omode)).mode=t.value;return upd()}
@@ -1239,7 +1245,7 @@ function toPred(to){const t=String(to||'').trim();if(!t||t==='Self'||/^all allie
   for(const key of KEYS){const m=ATTR[key][1];for(const v in m)if(m[v].toLowerCase()===x||v===k)return c=>A(c)[key]===v}
   for(const v in ABIL)if(v===k||v.replace(/s$/,'')===ks||ABIL[v].toLowerCase()===x)return c=>AB_(c).includes(v);
   return null}
-function afElig(cand,mates){const L=fxList(cand);if(!L.length)return{ok:true};
+function afElig(cand,mates){const L=fxPve(cand);if(!L.length)return{ok:true};
   if(L.some(e=>!e.to||e.to==='Self'))return{ok:true};
   const ok=L.some(e=>{const p=toPred(e.to);return!p||mates.some(c=>c&&hk(c)!==hk(cand)&&p(c))});
   return{ok,need:[...new Set(L.map(e=>e.to))].join(' / ')}}
@@ -1247,7 +1253,7 @@ function afElig(cand,mates){const L=fxList(cand);if(!L.length)return{ok:true};
 // picker card = select button + small "i" button that toggles the support-effect panel under it
 let pkInfo=null;
 const srcTag={t1:'Passive T1',t2:'Passive T2',art:'Artifact',uni:'ชุด'};
-function supInfo(c){const fx=fxList(c),L=SKL(c,'sup').lines.filter(l=>(l.eff||l.to)&&!(fx.length&&l.src==='art'));
+function supInfo(c){const fx=fxPve(c),L=SKL(c,'sup').lines.filter(l=>(l.eff||l.to)&&!(fx.length&&l.src==='art'));
   const rows=L.map(l=>`<div class="aline"><b>${esc(srcTag[l.src]||l.src||'Support')}</b><div><div class="mut">Applies to: ${esc(l.to||'ยังไม่ระบุ')}</div><div>${esc(l.eff||'')}</div></div></div>`).join('')+(fx.length?artBlocks(c):'');
   return`<div class="pinfo-box"><b>${esc(label(c))} · เอฟเฟกต์ซัพพอร์ต</b>${rows||'<p class="mut" style="margin:4px 0 0">ยังไม่มีข้อมูลเอฟเฟกต์ซัพพอร์ต</p>'}</div>`}
 const pw=(c,btn)=>`<div class="pcw">${btn}<button class="pi${pkInfo===c.id?' on':''}" data-pinfo="${c.id}" aria-label="ดูเอฟเฟกต์ซัพพอร์ต">i</button></div>`+(pkInfo===c.id?supInfo(c):'');
@@ -1331,7 +1337,7 @@ function renderAuto(){const L=aGroups(),F=fams();
     $('aF').innerHTML=`<button id="aBack">‹ ย้อนกลับ</button><button class="pri" id="aRun">จัดอัตโนมัติ</button>`}
   else{$('aB').innerHTML=aRes;$('aF').innerHTML=`<button id="aBack">‹ แก้ไข</button><button class="pri" id="aDone">เสร็จ</button>`}}
 
-const SUPF=['Liberation','Insight','Ascent'];
+var SUPF=['Liberation','Insight','Ascent'];
 // every team in the plan: ABI rounds have one team, other rounds Extreme + Legend
 function teamsOf(){const T=[];S.rounds.forEach((r,i)=>(r.abi?['e']:['e','l']).forEach(m=>T.push({id:i+m,i,m,ks:new Set(r[m].s.map(ch).filter(Boolean).map(hk))})));return T}
 function autoEquip(all){ // gear is permanent: one piece belongs to one character, so capacity is the total piece count
