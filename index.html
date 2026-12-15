@@ -164,6 +164,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .usgo{min-height:28px;padding:0 8px;font-size:12px;margin-left:4px;vertical-align:middle}
 .pcfull{font-size:13px;line-height:1.5;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;margin-top:6px;white-space:normal}
 .pcrow{border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:6px 0}.pcrow.on{border-color:var(--acc,#2a9df4);background:rgba(42,157,244,.08)}.pcwho{font-size:13px;padding:2px 0 4px}.pcx{flex:0 0 auto;min-height:36px;padding:0 12px;color:var(--bad)}
+.sro{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px}.sro .mut{font-size:12px}.sbadge{font-size:11px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -372,7 +373,7 @@ function keepBak(){if(!isReal())return;try{const cur=JSON.stringify(S);if(localS
 function clApply(o,ts){if(!o.meta)return false;let m;try{m=JSON.parse(o.meta)}catch(e){return false}
   const rounds=(S.rounds||[]).slice();const d={};Object.keys(o).forEach(k=>{if(k==='meta'||/^r\d+$/.test(k))d[k]=o[k];if(/^r\d+$/.test(k)){try{rounds[+k.slice(1)]=JSON.parse(o[k])}catch(e){}}});
   keepBak();
-  S={...m,rounds,ts:ts||Date.now()};clSyn=d;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}return true}
+  S={...m,rounds,ts:ts||Date.now()};try{lockFx()}catch(e){console.warn(e)}clSyn=d;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}return true}
 // newest wins: data in this browser is never replaced by an older cloud copy
 async function clSync(first){if(clBusy)return;clBusy=true;try{
   const o=await clFetchAll();clLastPull=o.meta?'มีแผนในคลาวด์ (อัปเดต '+(verTs(o.ver)?new Date(verTs(o.ver)).toLocaleString('th-TH'):'?')+')':'คลาวด์ยังว่าง';const cTs=verTs(o.ver),lTs=S.ts||0;
@@ -423,13 +424,32 @@ function SKL(c,k){const key=k==='lead'?'lsk':'ssk';if(!c[key]){const o=c[k];c[ke
 const isSelf=t=>/^\s*self\s*$/i.test(t||'');
 function supState(c){const fx=fxPve(c),L=SKL(c,'sup').lines.filter(l=>(l.to||'').trim()&&!(fx.length&&l.src==='art')).concat(fx.filter(f=>(f.to||'').trim()).map(f=>({to:f.to})));return !L.length?'':L.every(l=>isSelf(l.to))?'self':'sup'}
 function syncSup(c){const st=supState(c);if(!st)return;const r=RL(c),i=r.indexOf('support');if(st==='self'&&i>=0)r.splice(i,1);if(st==='sup'&&i<0)r.push('support')}
-function skillBox(c,k){const S=SKL(c,k),sup=k==='sup',st=sup?supState(c):'',n=sib(c).length;
+// built-in data (leader skill, passive T1, uniform option, Artifact) is locked: restored from the app's data and not editable in the UI
+const skLocked=(c,k)=>{const L=typeof LDRFX!=='undefined'&&LDRFX[c.name+'|'+c.uni]||{};return k==='lead'?!!L.lead:!!(L.sup||(typeof UNIFX!=='undefined'&&UNIFX[c.name+'|'+c.uni]))};
+const afLocked=c=>typeof ARTFX!=='undefined'&&!!ARTFX[c.name];
+function lockFx(){if(!S||!S.chars)return;const J=JSON.stringify;
+  S.chars.forEach(c=>{const L=LDRFX[c.name+'|'+c.uni]||{},U=UNIFX[c.name+'|'+c.uni];
+    if(L.lead){const K=SKL(c,'lead'),want=L.lead.map(([to,eff])=>({src:'',eff,to}));if(J(K.lines)!==J(want))K.lines=want}
+    if(L.sup||U){const K=SKL(c,'sup');let nl=K.lines;if(L.sup)nl=nl.filter(l=>l.src!=='t1');if(U)nl=nl.filter(l=>l.src!=='uni');
+      const t1=L.sup?L.sup.map(([to,eff])=>({src:'t1',eff,to})):[],un=U?U.map(([to,eff])=>({src:'uni',eff,to})):[];
+      const want=[...t1,...nl.filter(l=>l.src!=='uni'),...un,...nl.filter(l=>l.src==='uni')];if(J(K.lines)!==J(want)){K.lines=want;syncSup(c)}}});
+  if(S.artfx)Object.keys(S.artfx).forEach(n=>{if(!ARTFX[n])return;const def=fxNorm(JSON.parse(J(ARTFX[n]))),old=fxNorm(S.artfx[n]);
+    // keep only what the defaults lack: the PVP flag of each Artifact effect and star values the defaults leave empty
+    let extra=false;def.forEach((f,i)=>{const o=old[i];if(!o)return;if(o.pvp){f.pvp=true;extra=true}
+      f.items.forEach((it,j)=>{const q=o.items.find(x=>x.t===it.t)||(o.items[j]&&!o.items[j].t?o.items[j]:null);if(!q)return;['b','a'].forEach(z=>{if(!q[z])return;it[z]=it[z]||{};Object.keys(q[z]).forEach(st=>{if((it[z][st]==null||it[z][st]==='')&&q[z][st]!==''&&q[z][st]!=null){it[z][st]=q[z][st];extra=true}})})})});
+    if(extra){if(J(S.artfx[n])!==J(def))S.artfx[n]=def}else delete S.artfx[n]})}
+function skillBox(c,k){if(skLocked(c,k))return skillBoxRO(c,k);const S=SKL(c,k),sup=k==='sup',st=sup?supState(c):'',n=sib(c).length;
   return`<div class="sbox"><div class="row" style="justify-content:space-between"><h4>${sup?'สกิลซัพพอร์ต':'สกิลลีดเดอร์'}</h4>${n>1&&!unnamed(c)?`<button class="sm" data-scopy="${c.id}|${k}">คัดลอกไปทุกชุดของตัวนี้</button>`:''}</div>
   <div><div class="mut" style="margin-bottom:4px">สาย (เลือกได้หลายอย่าง)</div><span class="rchips">${Object.entries(SCAT).map(([v,t])=>`<button class="rchip${S.cats.includes(v)?' on':''}" data-sc="${c.id}|${k}|${v}" aria-pressed="${S.cats.includes(v)}">${t}</button>`).join('')}</span></div>
   ${sup?artRows(c):''}
   ${S.lines.map((l,i)=>sup&&l.src==='art'&&fxList(c).length?'':`<div class="sline${sup?'':' nosrc'}">${sup?`<select data-sl="${c.id}|${k}|${i}|src" aria-label="มาจาก">${Object.entries(SSRC).map(([v,t])=>`<option value="${v}"${l.src===v?' selected':''}>${t}</option>`).join('')}</select>`:''}<input type="text" data-sl="${c.id}|${k}|${i}|eff" value="${esc(l.eff)}" placeholder="เพิ่มอะไร เช่น ATK +30%, Ignore Dodge +20%"><input type="text" list="toList" data-sl="${c.id}|${k}|${i}|to" value="${esc(l.to)}" placeholder="Applies to"><button class="sm" data-sdel="${c.id}|${k}|${i}" aria-label="ลบบรรทัด">ลบ</button></div>`).join('')||(sup&&fxList(c).length?'':'<span class="mut">ยังไม่มีข้อมูล</span>')}
   <div class="row"><button class="sm" data-sadd="${c.id}|${k}">+ เพิ่มบรรทัด${sup?'':' (เช่น All Allies, Self)'}</button></div>
   ${sup&&st==='self'?'<div class="snote warn">ทุกบรรทัดให้ Self จึงไม่นับชุดนี้เป็นซัพพอร์ต</div>':sup&&st==='sup'?'<div class="snote">มีบรรทัดที่ให้คนอื่น จึงนับชุดนี้เป็นซัพพอร์ต</div>':''}</div>`}
+function skillBoxRO(c,k){const K=SKL(c,k),sup=k==='sup';
+  return`<div class="sbox"><div class="row" style="justify-content:space-between"><h4>${sup?'สกิลซัพพอร์ต':'สกิลลีดเดอร์'}</h4><span class="mut" style="font-size:12px">🔒 ข้อมูลจากแอป</span></div>
+  <div><div class="mut" style="margin-bottom:4px">สาย (เลือกได้หลายอย่าง)</div><span class="rchips">${Object.entries(SCAT).map(([v,t])=>`<button class="rchip${K.cats.includes(v)?' on':''}" data-sc="${c.id}|${k}|${v}" aria-pressed="${K.cats.includes(v)}">${t}</button>`).join('')}</span></div>
+  ${sup?artRows(c):''}
+  ${K.lines.filter(l=>!(sup&&l.src==='art'&&fxList(c).length)).map(l=>`<div class="sro">${sup?`<span class="sbadge">${esc(SSRC[l.src]||'')}</span>`:''}<span class="mut">${esc(l.to||'')}</span><span>${esc(l.eff||'')}</span></div>`).join('')||'<span class="mut">ไม่มีข้อมูล</span>'}</div>`}
 const roleChips=c=>`<span class="rchips">${Object.entries(ROLE).map(([k,v])=>`<button class="rchip${hasR(c,k)?' on':''}" data-rt="${c.id}|${k}" aria-pressed="${hasR(c,k)}">${v}</button>`).join('')}</span>`;
 const sib=c=>S.chars.filter(x=>hk(x)===hk(c));
 const ntOf=c=>(sib(c).find(x=>x.nt)||{}).nt||0;
@@ -926,7 +946,7 @@ function artFx(c,e){const fx=fxList(c),st=e.art.star||0,inst=Math.max(0,+e.art.i
   const rows=!fx.length?'<span class="mut">ยังไม่ได้ใส่เอฟเฟกต์ของ Artifact ตัวนี้</span>':!st?'<span class="mut">เลือกดาวเพื่อดูค่าที่ได้จริง</span>':artBlocks(c);
   const f4=(i,j,k,vals)=>`<div class="afx4">${[3,4,5,6].map(n=>`<label class="mut">${n}★<input type="number" step="any" min="0" data-afx="${id}|${i}|${j}|${k}${n}" value="${vals&&vals[n]!=null?vals[n]:''}"></label>`).join('')}</div>`;
   const editor=ed?fx.map((f,i)=>`<div class="sbox"><b>Artifacts ${i+1}.</b><label class="mut">Applies to (เช่น All Allies, Hero, Self)<input type="text" list="toList" data-afx="${id}|${i}|-|to" value="${esc(f.to||'')}"></label><label class="mut">เงื่อนไขเพิ่มเติม (เช่น เมื่อไหร่ทำงาน, คูลดาวน์) · ไม่บังคับ<input type="text" data-afx="${id}|${i}|-|note" value="${esc(f.note||'')}"></label><label class="chk"><input type="checkbox" data-afxpvp="${id}|${i}"${f.pvp?' checked':''}> ใช้แค่ PVP (ไม่นับในการจัดทีม Alliance Battle)</label>${f.items.map((it,j)=>`<div class="sbox"><input type="text" data-afx="${id}|${i}|${j}|t" value="${esc(it.t)}" placeholder="ข้อความเอฟเฟกต์ เช่น Increase basic damage dealt to Boss types"><div class="mut">ค่าฐาน (%) ตามดาว</div>${f4(i,j,'b',it.b)}<div class="mut">เพิ่มต่อ Total Instinct (%) ตามดาว · เว้นว่างถ้าไม่มี</div>${f4(i,j,'a',it.a)}<label class="mut">เพดานส่วนเพิ่ม (%) · เว้นว่าง = ไม่มีเพดาน<input type="number" step="any" min="0" data-afx="${id}|${i}|${j}|cap" value="${it.cap??''}"></label><button class="sm" data-afxdel="${id}|${i}|${j}">ลบบรรทัดนี้</button></div>`).join('')}<div class="row"><button class="sm" data-afxadd="${id}|${i}">+ เพิ่มบรรทัดในข้อนี้</button><button class="sm" data-afxdel="${id}|${i}|-">ลบ Artifacts ข้อนี้</button></div></div>`).join('')+`<button class="sm" data-afxe="${id}">+ เพิ่ม Artifacts ข้อใหม่</button>`:'';
-  return`<label class="mut">Total Instinct ของตัวนี้<input type="number" min="0" inputmode="numeric" data-eqt="${id}|art.inst" value="${inst||''}" placeholder="เช่น 1000"></label>${rows}<button class="sm" data-afxedit="${id}">${ed?'ปิดตัวแก้ค่า':'แก้ค่า/เพิ่มเอฟเฟกต์ Artifact'}</button>${editor}`}
+  return`<label class="mut">Total Instinct ของตัวนี้<input type="number" min="0" inputmode="numeric" data-eqt="${id}|art.inst" value="${inst||''}" placeholder="เช่น 1000"></label>${rows}${afLocked(c)?'<div class="mut" style="font-size:12px">🔒 ค่า Artifact มาจากข้อมูลในแอป</div>':`<button class="sm" data-afxedit="${id}">${ed?'ปิดตัวแก้ค่า':'แก้ค่า/เพิ่มเอฟเฟกต์ Artifact'}</button>${editor}`}`}
 const TVS={combat:['speed'],speed:['blast'],blast:['combat'],universal:['combat','blast','speed']};
 function typeBox(c,e){const t=A(c).type,L=e.type||0;if(!t||!TVS[t])return'<span class="mut">ยังไม่มีข้อมูล Type ของตัวนี้</span>';
   const uni=t==='universal',offB=uni?2.5*L:5*L,off=(uni?5:30)+offB,defB=2.5*L,def=30+defB,nm=v=>ATTR.type[1][v],tw=v=>`<span class="tc-${v}">${nm(v)}</span>`;
@@ -1113,7 +1133,7 @@ window.addEventListener('storage',e=>{if(e.key!==K||!e.newValue)return;try{const
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clPoll()});
 
 function renderAll(){renderUsage();if(dSel)renderDetail();$('startDate').value=S.start;renderToday();renderRounds();renderMatrix();renderChars();renderCtp();renderUru();$('dump').value=JSON.stringify(S)}
-function upd(){try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
+function upd(){try{lockFx()}catch(e){console.warn(e)}try{assignPieces()}catch(e){console.warn(e)}save();renderAll()}
 
 // tabs
 function route(){const v=(location.hash||'#dash').slice(1);const ok=['dash','plan','chars','ctp','uru','data'].includes(v)?v:'dash';for(const s of['dash','plan','chars','ctp','uru','data'])$('v-'+s).classList.toggle('hide',s!==ok);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok))}
@@ -1170,8 +1190,12 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.img){picker.dataset.id=d.img;picker.click()}
   if(d.sc){const[id,k,v]=d.sc.split('|'),a=SKL(ch(id),k).cats,x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);upd();return}
+  if(d.sadd&&skLocked(ch(d.sadd.split('|')[0]),d.sadd.split('|')[1]))return;
   if(d.sadd){const[id,k]=d.sadd.split('|');SKL(ch(id),k).lines.push({src:k==='sup'?'t1':'',eff:'',to:''});upd();return}
-  if(d.sdel){const[id,k,i]=d.sdel.split('|'),c=ch(id);SKL(c,k).lines.splice(+i,1);if(k==='sup')syncSup(c);upd();return}
+  if(d.sreset){const[id,k]=d.sreset.split('|'),c=ch(id),o=(LDRFX[c.name+'|'+c.uni]||{})[k];if(!o)return;const src=k==='sup'?'t1':'';
+    if(!confirm(`คืนค่า${k==='sup'?'สกิลซัพพอร์ต (Passive Tier 1)':'สกิลลีดเดอร์'}ของ ${c.name} (${c.uni||'-'}) เป็นค่าเริ่มต้น?`))return;
+    const K=SKL(c,k);K.lines=K.lines.filter(l=>(l.src||'')!==src).concat(o.map(([to,eff])=>({src,eff,to})));if(k==='sup')syncSup(c);upd();return}
+  if(d.sdel){const[id,k,i]=d.sdel.split('|'),c=ch(id);if(!confirm('ลบบรรทัดนี้?'))return;SKL(c,k).lines.splice(+i,1);if(k==='sup')syncSup(c);upd();return}
   if(d.scopy){const[id,k]=d.scopy.split('|'),c=ch(id),key=k==='lead'?'lsk':'ssk',src=JSON.stringify(SKL(c,k));sib(c).forEach(x=>{if(x!==c){x[key]=JSON.parse(src);if(k==='sup')syncSup(x)}});upd();toast('คัดลอกสกิลไปทุกชุดแล้ว');return}
   if(d.rt){const[id,r]=d.rt.split('|'),c=ch(id),a=RL(c),x=a.indexOf(r);x<0?a.push(r):a.splice(x,1);upd();return}
   if(d.open){openDetail(d.open);return}
@@ -1202,10 +1226,12 @@ document.addEventListener('click',e=>{
     else if(act==='clear'){o.sets[n]=null;isoPick=null}
     upd();return}
   if(d.eqs){const[id,f,v]=d.eqs.split('|');eqSet(id,f,/star$|^type$/.test(f)&&f!=='iso.star'?+v:v);upd();return}
+  if(d.afxedit&&afLocked(ch(d.afxedit)))return;
   if(d.afxedit){afxEdit=afxEdit===d.afxedit?null:d.afxedit;renderDetail();return}
   if(d.afxadd){const[id,i]=d.afxadd.split('|');fxOwn(ch(id))[+i].items.push(newItem());upd();return}
   if(d.afxe){fxOwn(ch(d.afxe)).push({to:'',items:[newItem()]});upd();return}
-  if(d.afxdel){const[id,i,j]=d.afxdel.split('|'),L=fxOwn(ch(id));if(j==='-')L.splice(+i,1);else L[+i].items.splice(+j,1);sib(ch(id)).forEach(syncSup);upd();return}
+  if(d.afxreset){const c=ch(d.afxreset);if(!confirm(`คืนค่า Artifact ของ ${c.name} เป็นค่าเริ่มต้น?\nค่าที่แก้เองไว้จะหายไป`))return;if(S.artfx)delete S.artfx[c.name];sib(c).forEach(syncSup);upd();return}
+  if(d.afxdel){const[id,i,j]=d.afxdel.split('|'),L=fxOwn(ch(id));if(!confirm(j==='-'?`ลบ Artifacts ข้อ ${+i+1} ทั้งข้อ?`:'ลบบรรทัดนี้?'))return;if(j==='-')L.splice(+i,1);else L[+i].items.splice(+j,1);sib(ch(id)).forEach(syncSup);upd();return}
   if(d.utab){uruTab=d.utab;renderUru();return}
   if(d.uadd){const inv=UINV();inv[d.uadd]=(inv[d.uadd]||0)+1;upd();toast('เพิ่ม '+uruName(d.uadd)+' แล้ว');return}
   if(d.udel){const k=d.udel;delete UINV()[k];S.chars.forEach(c=>{if(c.eq&&c.eq.uru)uruGrid(c.eq).forEach(row=>row.forEach((x,j)=>{if(x===k)row[j]=null}))});upd();return}
@@ -2513,6 +2539,7 @@ getJSON('roster.json').then(async list=>{
   if(!S.mig42){const F={"Mephisto": "C.T.P. of Competition", "Odin": "C.T.P. of Competition", "Hulk": "C.T.P. of Competition", "Scarlet Witch": "C.T.P. of Competition", "Luna Snow": "C.T.P. of Competition", "Green Goblin": "C.T.P. of Competition", "Hades (Pluto)": "C.T.P. of Competition", "Jean Grey": "C.T.P. of Competition", "Sister Grimm": "C.T.P. of Competition", "Annihilus": "C.T.P. of Competition", "Crystal": "C.T.P. of Competition", "Ms. Marvel (Kamala Khan)": "C.T.P. of Competition", "Spider-Man (Miles Morales)": "C.T.P. of Competition", "Storm": "C.T.P. of Rage", "Thor": "C.T.P. of Rage", "Deathbird": "C.T.P. of Rage", "Doctor Strange": "C.T.P. of Rage", "Ares": "C.T.P. of Rage", "Loki": "C.T.P. of Rage", "Magneto": "C.T.P. of Rage", "Bullseye": "C.T.P. of Rage", "Apocalypse": "C.T.P. of Rage", "Gladiator": "C.T.P. of Rage", "Hellstorm": "C.T.P. of Rage", "Winter Soldier": "C.T.P. of Rage"};S.chars.forEach(c=>{if(F[c.name])c.fam=F[c.name]});S.mig42=1;save()}
   // newest uniforms become the default once; a later manual change of default is kept
   if(!S.mig43){[901,902].forEach(ref=>{const c=S.chars.find(x=>x.ref===ref);if(c)setDef(c)});S.mig43=1;save()}
+  try{lockFx()}catch(e){console.warn(e)}
   if(!S.mig45){S.ctps.forEach(p=>{if(/^Mighty C\.T\.P\. of (Insight|Liberation)$/.test(p.name)){const o=OPT(p);if(!o.o.g){o.o.g=3;o.o.k=6;o.o.v=1;o.or=null;o.pc.forEach(pc=>pc.o='')}OPT(p)}});S.mig45=1;save()}
   if(!S.mig44){S.ctps.forEach(p=>{if(/C\.T\.P\. of Rage$/.test(p.name)){const o=OPT(p);if(o.o.v!==2)o.o.v=2;OPT(p)}});S.mig44=1;save()}
   
