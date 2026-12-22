@@ -456,10 +456,15 @@ function skAll(c){const d=SKALL[c.name+'|'+c.uni];if(!d)return'';const ul=L=>`<u
   <p class="mut" style="font-size:12px;margin:6px 0 0">สกิลแอคทีฟแสดงดาเมจและผลต่อตัวเอง ส่วนดีบัฟที่ใส่ศัตรูไม่ได้อยู่ในตารางข้อมูลเกม</p></details>`}
 const RTIERS=['SSS','S','A','B','C','D','F'],rateMode={};
 const gSup=c=>{const d=SKALL[c.name+'|'+c.uni];return!!d&&['p1','p2','p3','uo'].some(k=>d[k]&&d[k].t&&!isSelf(d[k].t))};
+// default leader Tier from its effects: only when every effect is in these lists (D if any D effect, else F)
+const LT_F=[/increase of (Physical|Energy) Defense/i,/Creates an? (energy |physical )?Shield/i,/Increases (Mind|Flame|Poison) Resist/i,/Increases All Resistances/i,/increase of Recovery Rate/i,/Recovers HP equal/i,/Recovers [\d.]+% of HP/i,/Increases All Speeds/i,/Attack Speed increases/i,/Critical Rate increases/i,/Critical Damage increases/i,/Dodge Rate increases/i],LT_D=[/Decreases Skill Cooldown/i];
+function autoTier(c,k){if(k!=='lead')return'';const d=SKALL[c.name+'|'+c.uni];if(!d||!d.lead)return'';const L=d.lead.l.filter(x=>!/^Activation Rate:|^Acquires the following effect/i.test(x));if(!L.length)return'';let t='F';
+  for(const x of L){if(LT_D.some(r=>r.test(x)))t='D';else if(!LT_F.some(r=>r.test(x)))return''}return t}
+const effTier=(c,k)=>{const R=(c.rate||{})[k]||{};return R.tier||(R.noAuto?'':autoTier(c,k))};
 // rating per uniform: which modes it is used in (PvE and/or PvP) + one Tier; Tier F clears both modes
-function rateCtl(c,k){const R=(c.rate||{})[k]||{},v=R.tier||'';
+function rateCtl(c,k){const R=(c.rate||{})[k]||{},v=effTier(c,k),au=!R.tier&&!!v;
   return`<div class="rate"><span class="seg">${['pve','pvp'].map(x=>`<button class="sm${R[x]===true?' on':''}" data-rmode="${c.id}|${k}|${x}" aria-pressed="${R[x]===true}">${x==='pve'?'PvE':'PvP'}</button>`).join('')}</span>
-  <select class="trs t${v}" data-rtier="${c.id}|${k}" aria-label="Tier"><option value="">Tier —</option>${RTIERS.map(t=>`<option value="${t}"${v===t?' selected':''}>${t}</option>`).join('')}</select></div>`}
+  <select class="trs t${v}" data-rtier="${c.id}|${k}" aria-label="Tier"><option value="">Tier —</option>${RTIERS.map(t=>`<option value="${t}"${v===t?' selected':''}>${t}${au&&v===t?' (อัตโนมัติ)':''}</option>`).join('')}</select></div>`}
 function skRow(tag,e,img){if(!e)return'';const ul=`<ul class="skl">${e.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   return`<div class="ska"><div class="skh">${img||(e.i?`<img class="ski" src="sicons/${e.i}.webp" alt="" loading="lazy">`:'<span class="ski"></span>')}<div><span class="sbadge">${tag}</span> <b>${esc(e.n||'')}</b>${e.t?` <span class="mut">· ${esc(e.t)}</span>`:''}${e.cd?` <span class="mut">· CD ${e.cd}s</span>`:''}</div></div>${ul}</div>`}
 const catChips=(c,k)=>{const K=SKL(c,k);return`<div><div class="mut" style="margin-bottom:4px">สาย (เลือกได้หลายอย่าง)</div><span class="rchips">${Object.entries(SCAT).map(([v,t])=>`<button class="rchip${K.cats.includes(v)?' on':''}" data-sc="${c.id}|${k}|${v}" aria-pressed="${K.cats.includes(v)}">${t}</button>`).join('')}</span></div>`};
@@ -1182,7 +1187,7 @@ picker.onchange=async()=>{const c=ch(picker.dataset.id),f=picker.files[0];if(c&&
 
 // events
 document.addEventListener('change',e=>{
-  {const t=e.target;if(t.dataset&&t.dataset.rtier){const[id,k]=t.dataset.rtier.split('|'),c=ch(id);c.rate=c.rate||{};const R=c.rate[k]=c.rate[k]&&typeof c.rate[k].pve!=='string'?c.rate[k]:{};R.tier=t.value;if(t.value==='F'){R.pve=false;R.pvp=false}upd();return}}
+  {const t=e.target;if(t.dataset&&t.dataset.rtier){const[id,k]=t.dataset.rtier.split('|'),c=ch(id);c.rate=c.rate||{};const R=c.rate[k]=c.rate[k]&&typeof c.rate[k].pve!=='string'?c.rate[k]:{};R.tier=t.value;R.noAuto=!t.value;if(t.value==='F'){R.pve=false;R.pvp=false}upd();return}}
   const t=e.target,d=t.dataset;
   if(d.afxpvp){const[id,i]=d.afxpvp.split('|');fxOwn(ch(id))[+i].pvp=t.checked;sib(ch(id)).forEach(syncSup);return upd()}
   if(d.afx){const[id,i,j,k]=d.afx.split('|'),en=fxOwn(ch(id))[+i],v=t.value.trim();if(j==='-'){if(k==='note')en.note=v;else{en.to=v;sib(ch(id)).forEach(syncSup)}}else{const f=en.items[+j];if(k==='t')f.t=v;else if(k==='cap')f.cap=v===''?'':+v;else{const o=k[0],n=k.slice(1);f[o]=f[o]||{};if(v==='')delete f[o][n];else f[o][n]=+v}}return upd()}
@@ -1229,7 +1234,7 @@ document.addEventListener('click',e=>{
   if(d.sc){const[id,k,v]=d.sc.split('|'),a=SKL(ch(id),k).cats,x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);upd();return}
   if(d.sadd&&skLocked(ch(d.sadd.split('|')[0]),d.sadd.split('|')[1]))return;
   if(d.sadd){const[id,k]=d.sadd.split('|');SKL(ch(id),k).lines.push({src:k==='sup'?'t1':'',eff:'',to:''});upd();return}
-  if(d.rmode){const[id,k,m]=d.rmode.split('|'),c=ch(id);c.rate=c.rate||{};const R=c.rate[k]=c.rate[k]&&typeof c.rate[k].pve!=='string'?c.rate[k]:{};R[m]=R[m]!==true;if(R[m]&&R.tier==='F')R.tier='';upd();return}
+  if(d.rmode){const[id,k,m]=d.rmode.split('|'),c=ch(id);c.rate=c.rate||{};const R=c.rate[k]=c.rate[k]&&typeof c.rate[k].pve!=='string'?c.rate[k]:{};R[m]=R[m]!==true;if(R[m]&&effTier(c,k)==='F'){R.tier='';R.noAuto=true}upd();return}
   if(d.sreset){const[id,k]=d.sreset.split('|'),c=ch(id),o=(LDRFX[c.name+'|'+c.uni]||{})[k];if(!o)return;const src=k==='sup'?'t1':'';
     if(!confirm(`คืนค่า${k==='sup'?'สกิลซัพพอร์ต (Passive Tier 1)':'สกิลลีดเดอร์'}ของ ${c.name} (${c.uni||'-'}) เป็นค่าเริ่มต้น?`))return;
     const K=SKL(c,k);K.lines=K.lines.filter(l=>(l.src||'')!==src).concat(o.map(([to,eff])=>({src,eff,to})));if(k==='sup')syncSup(c);upd();return}
