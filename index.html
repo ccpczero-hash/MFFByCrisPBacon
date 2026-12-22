@@ -169,6 +169,12 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .cused{font-size:13px;white-space:nowrap;color:var(--mut);padding:0 4px}.cused.over{color:var(--bad);font-weight:700}
 .usnc{display:flex;align-items:center;gap:6px}.usnc .usnm{flex:1;min-width:0}.usnc .usgo{margin-left:auto;flex:0 0 auto}
 .skh{display:flex;gap:8px;align-items:center}.ski{width:40px;height:40px;border-radius:50%;flex:0 0 40px;background:#0004;border:1px solid var(--line)}.skall summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px}.ska{padding:6px 0;border-top:1px dashed var(--line)}.skl{margin:4px 0 0 18px;padding:0;font-size:13px;line-height:1.5}
+.rate{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.seg{display:inline-flex;gap:4px}.seg .sm.on{background:var(--acc,#2a9df4);color:#fff}
+.trs{width:auto;min-height:36px;font-weight:800}.tr{font-weight:800}
+.tSSS,.tS{background:linear-gradient(90deg,#ff4d4d,#ffb84d,#fff04d,#4dff88,#4dc3ff,#b84dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+select.tSSS,select.tS{color:#ffd84d;-webkit-background-clip:border-box;background-clip:border-box;background:linear-gradient(90deg,#ff4d4d33,#ffb84d33,#fff04d33,#4dff8833,#4dc3ff33,#b84dff33),var(--card,#0d1b33)}
+.tA{color:#ff4d4d}.tB{color:#ff9a2e}.tC{color:#4dc3ff}.tD{color:#3ddc84}.tF{color:#9aa4b2}
+.skuni{overflow:hidden;display:inline-block}.skuni img,.skuni>*{width:40px!important;height:40px!important;border-radius:50%}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -426,7 +432,7 @@ const SCAT={atk:'โจมตี',def:'ป้องกัน',clr:'ลบดี�
 const SSRC={t1:'Passive Tier 1',t2:'Passive Tier 2',art:'Artifact',uni:'Uniform effect'};
 function SKL(c,k){const key=k==='lead'?'lsk':'ssk';if(!c[key]){const o=c[k];c[key]={cats:[],lines:o&&(o.eff||o.tgt)?[{src:k==='sup'?'t1':'',eff:o.eff||'',to:o.tgt||''}]:[]}}return c[key]}
 const isSelf=t=>/^\s*self\s*$/i.test(t||'');
-function supState(c){const fx=fxPve(c),L=SKL(c,'sup').lines.filter(l=>(l.to||'').trim()&&!(fx.length&&l.src==='art')).concat(fx.filter(f=>(f.to||'').trim()).map(f=>({to:f.to})));return !L.length?'':L.every(l=>isSelf(l.to))?'self':'sup'}
+function supState(c){if(typeof gSup==='function'&&gSup(c))return'sup';const fx=fxPve(c),L=SKL(c,'sup').lines.filter(l=>(l.to||'').trim()&&!(fx.length&&l.src==='art')).concat(fx.filter(f=>(f.to||'').trim()).map(f=>({to:f.to})));return !L.length?'':L.every(l=>isSelf(l.to))?'self':'sup'}
 function syncSup(c){const st=supState(c);if(!st)return;const r=RL(c),i=r.indexOf('support');if(st==='self'&&i>=0)r.splice(i,1);if(st==='sup'&&i<0)r.push('support')}
 // built-in data (leader skill, passive T1, uniform option, Artifact) is locked: restored from the app's data and not editable in the UI
 const skLocked=(c,k)=>{const L=typeof LDRFX!=='undefined'&&LDRFX[c.name+'|'+c.uni]||{};return k==='lead'?!!L.lead:!!(L.sup||(typeof UNIFX!=='undefined'&&UNIFX[c.name+'|'+c.uni]))};
@@ -448,10 +454,25 @@ function skAll(c){const d=SKALL[c.name+'|'+c.uni];if(!d)return'';const ul=L=>`<u
   ${row('ลีดเดอร์',d.lead)}${row('Passive 1',d.p1)}${row('Passive 2',d.p2)}${row('Passive 3',d.p3)}${row('ออฟชั่นยูนิฟอร์ม',d.uo)}
   ${(d.act||[]).map((a,i)=>row('สกิล '+(i+1),a)).join('')}${row('อัลติเมต',d.ult)}${row('Striker',d.stk)}
   <p class="mut" style="font-size:12px;margin:6px 0 0">สกิลแอคทีฟแสดงดาเมจและผลต่อตัวเอง ส่วนดีบัฟที่ใส่ศัตรูไม่ได้อยู่ในตารางข้อมูลเกม</p></details>`}
+const RTIERS=['SSS','S','A','B','C','D','F'],rateMode={};
+const gSup=c=>{const d=SKALL[c.name+'|'+c.uni];return!!d&&['p1','p2','p3','uo'].some(k=>d[k]&&d[k].t&&!isSelf(d[k].t))};
+function rateCtl(c,k){const R=(c.rate||{})[k]||{},m=rateMode[c.id+k]||'pve',v=R[m]||'';
+  return`<div class="rate"><span class="seg">${['pve','pvp'].map(x=>`<button class="sm${m===x?' on':''}" data-rmode="${c.id}|${k}|${x}">${x==='pve'?'PvE':'PvP'}${R[x]?` <b class="tr t${R[x]}">${R[x]}</b>`:''}</button>`).join('')}</span>
+  <select class="trs t${v}" data-rtier="${c.id}|${k}|${m}" aria-label="Tier ${m}"><option value="">Tier —</option>${RTIERS.map(t=>`<option value="${t}"${v===t?' selected':''}>${t}</option>`).join('')}</select></div>`}
+function skRow(tag,e,img){if(!e)return'';const ul=`<ul class="skl">${e.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  return`<div class="ska"><div class="skh">${img||(e.i?`<img class="ski" src="sicons/${e.i}.webp" alt="" loading="lazy">`:'<span class="ski"></span>')}<div><span class="sbadge">${tag}</span> <b>${esc(e.n||'')}</b>${e.t?` <span class="mut">· ${esc(e.t)}</span>`:''}${e.cd?` <span class="mut">· CD ${e.cd}s</span>`:''}</div></div>${ul}</div>`}
+const catChips=(c,k)=>{const K=SKL(c,k);return`<div><div class="mut" style="margin-bottom:4px">สาย (เลือกได้หลายอย่าง)</div><span class="rchips">${Object.entries(SCAT).map(([v,t])=>`<button class="rchip${K.cats.includes(v)?' on':''}" data-sc="${c.id}|${k}|${v}" aria-pressed="${K.cats.includes(v)}">${t}</button>`).join('')}</span></div>`};
+function skSections(c){const d=SKALL[c.name+'|'+c.uni];if(!d)return skillBox(c,'lead')+skillBox(c,'sup');
+  const sup=gSup(c)||hasR(c,'support'),uimg=`<span class="ski skuni">${av(c)}</span>`;
+  return`<div class="sbox"><div class="row" style="justify-content:space-between;align-items:center"><h4>สกิลลีดเดอร์</h4>${rateCtl(c,'lead')}</div>${catChips(c,'lead')}${skRow('ลีดเดอร์',d.lead)||'<span class="mut">ไม่มีสกิลลีดเดอร์</span>'}</div>
+  <div class="sbox"><div class="row" style="justify-content:space-between;align-items:center"><h4>สกิลแพสซีฟ ${sup?'<span class="sbadge">ซัพพอร์ต</span>':''}</h4>${sup?rateCtl(c,'sup'):''}</div>${sup?catChips(c,'sup'):''}
+  ${skRow('Passive 1',d.p1)}${skRow('Passive 2',d.p2)}${skRow('Passive 3',d.p3)}${d.uo?skRow('Uniform Option',{...d.uo,n:d.uo.n||c.uni},uimg):''}${artRows(c)}</div>
+  <details class="sbox skall"><summary><h4 style="margin:0">สกิลแอคทีฟ</h4></summary>${(d.act||[]).map((a,i)=>skRow('สกิล '+(i+1),a)).join('')}${skRow('อัลติเมต',d.ult)}${skRow('Striker',d.stk)}
+  <p class="mut" style="font-size:12px;margin:6px 0 0">แสดงดาเมจและผลต่อตัวเอง ส่วนดีบัฟที่ใส่ศัตรูไม่ได้อยู่ในตารางข้อมูลเกม</p></details>`}
 function skLoad(){fetch('skills.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;SKALL=d;
   // fill leader skills the app has no data for, straight from the game
   Object.entries(d).forEach(([k,v])=>{if(!v.lead||!v.lead.l.length)return;const L=LDRFX[k]=LDRFX[k]||{};if(!L.lead)L.lead=[[v.lead.t||'All Allies',v.lead.l.join(' · ')]]});
-  try{lockFx()}catch(e){console.warn(e)}renderAll()}).catch(e=>console.warn('skills.json',e))}
+  try{lockFx()}catch(e){console.warn(e)}S.chars.forEach(c=>{if(gSup(c))syncSup(c)});renderAll()}).catch(e=>console.warn('skills.json',e))}
 function skillBox(c,k){if(skLocked(c,k))return skillBoxRO(c,k);const S=SKL(c,k),sup=k==='sup',st=sup?supState(c):'',n=sib(c).length;
   return`<div class="sbox"><div class="row" style="justify-content:space-between"><h4>${sup?'สกิลซัพพอร์ต':'สกิลลีดเดอร์'}</h4>${n>1&&!unnamed(c)?`<button class="sm" data-scopy="${c.id}|${k}">คัดลอกไปทุกชุดของตัวนี้</button>`:''}</div>
   <div><div class="mut" style="margin-bottom:4px">สาย (เลือกได้หลายอย่าง)</div><span class="rchips">${Object.entries(SCAT).map(([v,t])=>`<button class="rchip${S.cats.includes(v)?' on':''}" data-sc="${c.id}|${k}|${v}" aria-pressed="${S.cats.includes(v)}">${t}</button>`).join('')}</span></div>
@@ -1160,6 +1181,7 @@ picker.onchange=async()=>{const c=ch(picker.dataset.id),f=picker.files[0];if(c&&
 
 // events
 document.addEventListener('change',e=>{
+  {const t=e.target;if(t.dataset&&t.dataset.rtier){const[id,k,m]=t.dataset.rtier.split('|'),c=ch(id);c.rate=c.rate||{};c.rate[k]=c.rate[k]||{};c.rate[k][m]=t.value;upd();return}}
   const t=e.target,d=t.dataset;
   if(d.afxpvp){const[id,i]=d.afxpvp.split('|');fxOwn(ch(id))[+i].pvp=t.checked;sib(ch(id)).forEach(syncSup);return upd()}
   if(d.afx){const[id,i,j,k]=d.afx.split('|'),en=fxOwn(ch(id))[+i],v=t.value.trim();if(j==='-'){if(k==='note')en.note=v;else{en.to=v;sib(ch(id)).forEach(syncSup)}}else{const f=en.items[+j];if(k==='t')f.t=v;else if(k==='cap')f.cap=v===''?'':+v;else{const o=k[0],n=k.slice(1);f[o]=f[o]||{};if(v==='')delete f[o][n];else f[o][n]=+v}}return upd()}
@@ -1206,6 +1228,7 @@ document.addEventListener('click',e=>{
   if(d.sc){const[id,k,v]=d.sc.split('|'),a=SKL(ch(id),k).cats,x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);upd();return}
   if(d.sadd&&skLocked(ch(d.sadd.split('|')[0]),d.sadd.split('|')[1]))return;
   if(d.sadd){const[id,k]=d.sadd.split('|');SKL(ch(id),k).lines.push({src:k==='sup'?'t1':'',eff:'',to:''});upd();return}
+  if(d.rmode){const[id,k,m]=d.rmode.split('|');rateMode[id+k]=m;renderDetail();return}
   if(d.sreset){const[id,k]=d.sreset.split('|'),c=ch(id),o=(LDRFX[c.name+'|'+c.uni]||{})[k];if(!o)return;const src=k==='sup'?'t1':'';
     if(!confirm(`คืนค่า${k==='sup'?'สกิลซัพพอร์ต (Passive Tier 1)':'สกิลลีดเดอร์'}ของ ${c.name} (${c.uni||'-'}) เป็นค่าเริ่มต้น?`))return;
     const K=SKL(c,k);K.lines=K.lines.filter(l=>(l.src||'')!==src).concat(o.map(([to,eff])=>({src,eff,to})));if(k==='sup')syncSup(c);upd();return}
@@ -1282,7 +1305,7 @@ function renderDetail(){const c=ch(dSel);if(!c){closeDetail();return}
         <div class="mut">${KEYS.map(k=>A(c)[k]?ATTR[k][1][A(c)[k]]:'?').join(' · ')}</div>
         <div class="abs">${AB_(c).map(a=>`<span class="abc" style="display:inline-flex;align-items:center;padding:4px 10px">${ico('ab:'+a)}${esc(ABIL[a]||a)}</span>`).join('')||'<span class="mut">ยังไม่มีข้อมูล Ability</span>'}</div>
         <div><div class="mut" style="margin-bottom:4px">บทบาทของชุดนี้ (เลือกได้หลายอย่าง)</div>${roleChips(c)}</div>
-        ${skillBox(c,'lead')}${skillBox(c,'sup')}${skAll(c)}
+        ${skSections(c)}
       </div></section>
     <section class="dsec"><h3>C.T.P.</h3><div class="row usem" style="margin:0 0 8px"><span class="mut">ใช้ตัวนี้ใน</span>${[["pve","PVE"],["pvp","PVP"],["both","ทั้งสอง"]].map(([v,t])=>`<button class="chip${useOf(c)===v?" on":""}" data-use="${v}" data-id="${c.id}" aria-pressed="${useOf(c)===v}">${t}</button>`).join("")}${useOf(c)==="pvp"?`<span class="mut" style="font-size:12px">ไม่อยู่ใน Auto Equip · เลือกเกียร์เองเท่านั้น</span>`:""}</div><div class="dgrid">
       <div class="card" style="display:grid;gap:10px;align-content:start">
