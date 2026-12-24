@@ -175,6 +175,13 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 select.tSSS,select.tS{color:#ffd84d;-webkit-background-clip:border-box;background-clip:border-box;background:linear-gradient(90deg,#ff4d4d33,#ffb84d33,#fff04d33,#4dff8833,#4dc3ff33,#b84dff33),var(--card,#0d1b33)}
 .tA{color:#ff4d4d}.tB{color:#ff9a2e}.tC{color:#4dc3ff}.tD{color:#3ddc84}.tF{color:#9aa4b2}
 .skuni{overflow:hidden;display:inline-block}.skuni img,.skuni>*{width:40px!important;height:40px!important;border-radius:50%}
+.scb{margin-top:10px;padding:10px 12px;border:1px solid #2f6db5;border-radius:8px;background:linear-gradient(180deg,#14284a,#0b1730);box-shadow:inset 0 0 0 1px #0006}
+.scr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.scl{font-weight:800;font-style:italic;letter-spacing:.5px;text-transform:uppercase;color:#cfe3ff;font-size:13px}
+.scv,.scbst{font-weight:800;color:#ffd84d;font-size:16px;text-shadow:0 1px 0 #000}
+.sci{flex:1;min-height:40px;font-weight:700;font-size:16px;background:#0a1222;border:1px solid #2f6db5;color:#ffd84d}
+.scs{min-height:40px;background:#e04fd0;color:#fff;font-weight:800}
+.scd{margin-top:6px;font-weight:800;font-size:14px}.scd.up{color:#7dff7a}.scd.down{color:#ff6b6b}
 /* MFF menu skin */
 .card,.rd,.slot,.sbox,.eqc,.slotc,.cpick,.pk{background-image:linear-gradient(180deg,#ffffff10,#0000 40%);border-color:var(--line)}
 .pk{border:1px solid var(--acc);box-shadow:0 0 0 1px #0006,0 10px 40px #000a}
@@ -458,7 +465,7 @@ const RTIERS=['SSS','S','A','B','C','D','F'],rateMode={};
 const gSup=c=>{const d=SKALL[c.name+'|'+c.uni];return!!d&&['p1','p2','p3','uo'].some(k=>d[k]&&d[k].t&&!isSelf(d[k].t))};
 // default leader Tier from its effects: only when every effect is in these lists (D if any D effect, else F)
 const LT_F=[/increase of (Physical|Energy) Defense/i,/Creates an? (energy |physical )?Shield/i,/Increases (Mind|Flame|Poison|Lightning) Resist/i,/Increases All Resistances/i,/increase of Recovery Rate/i,/Recovers HP equal/i,/Recovers [\d.]+% of HP/i,/Increases All Speeds/i,/Attack Speed increases/i,/Critical Rate increases/i,/Critical Damage increases/i,/Dodge Rate increases/i],LT_D=[/Decreases Skill Cooldown/i];
-function autoTier(c,k){if(k!=='lead')return'';const d=SKALL[c.name+'|'+c.uni];if(!d||!d.lead)return'';const L=d.lead.l.filter(x=>!/^Activation Rate:|^Acquires the following effect/i.test(x));if(!L.length)return'';let t='F';
+function autoTier(c,k){if(k!=='lead')return'';const d=SKALL[c.name+'|'+c.uni];if(!d||!d.lead)return'';const L=d.lead.l.filter(x=>!/^(▸ )?(Activation Rate:|Triggered effect)|^Acquires the following effect/i.test(x)).map(x=>x.replace(/^\s+[^:]{1,40}:\s/,''));if(!L.length)return'';let t='F';
   for(const x of L){if(LT_D.some(r=>r.test(x)))t='D';else if(!LT_F.some(r=>r.test(x)))return''}return t}
 const effTier=(c,k)=>{const R=(c.rate||{})[k]||{};return R.tier||(R.noAuto?'':autoTier(c,k))};
 // mode default: an auto D leader (Skill Cooldown) counts as PvE until the user changes it
@@ -541,11 +548,20 @@ function charOpts(sel,slot){
 function ctpUsedN(id){const seen=new Set();let n=0;S.chars.forEach(x=>{const k=hk(x);if(seen.has(k))return;seen.add(k);if(x.ctp===id)n++;if(x.slot2&&x.ctp2===id)n++});return n}
 function ctpOpts(sel,none='— ไม่ใส่ —',pv){return`<option value="">${none}</option>`+S.ctps.filter(p=>p.id===sel||(ctpUsedN(p.id)<(+p.count||0)&&(!pv||!pvpCount(p)||pvpFree(p,pv)>0))).map(p=>{const f=(+p.count||0)-ctpUsedN(p.id);return`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.name)} (เหลือ ${Math.max(0,f)}/${p.count})</option>`}).join('')}
 
+// Alliance Battle scores: one entry per date for each round number (1..N); best per round kept for comparison
+const fmtSc=n=>Math.round(n).toLocaleString('en-US');
+const ymd=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function scBox(i,m){const H=((S.score||{})[i]||{})[m]||[],td=ymd(),cur=H.find(h=>h.d===td),prev=H.filter(h=>h.d!==td),best=prev.reduce((a,h)=>!a||h.v>a.v?h:a,null),lab=m==='e'?'EXTREME':'LEGEND';
+  const df=cur&&best?cur.v-best.v:null;
+  return`<div class="scb"><div class="scr"><span class="scl">MY SCORE · ${lab}</span>${cur?`<span class="scv">${fmtSc(cur.v)} PTS</span>`:''}</div>
+  <div class="scr"><input class="sci" id="sc-${m}" inputmode="numeric" placeholder="กรอกคะแนนรอบนี้" value="${cur?fmtSc(cur.v):''}" aria-label="คะแนน ${lab}"><button class="sm scs" data-scsave="${i}|${m}">บันทึก</button></div>
+  <div class="scr"><span class="scl">BEST · รอบ ${i+1}</span><span class="scbst">${best?`${fmtSc(best.v)} PTS <span class="mut" style="font-size:12px">(${best.d})</span>`:'<span class="mut">ยังไม่มีสถิติ</span>'}</span></div>
+  ${df!==null?`<div class="scd ${df>=0?'up':'down'}">${df>=0?'▲ มากกว่าสถิติ +':'▼ น้อยกว่าสถิติ −'}${fmtSc(Math.abs(df))} PTS${df>0?' · สถิติใหม่!':''}</div>`:''}</div>`}
 function renderToday(){
   const i=todayIdx(),r=S.rounds[i],{bad,msgs}=check(i);
   $('todayTitle').textContent=`วันนี้ · รอบ ${i+1} / ${N}`;
   const team=(m,lab)=>`<div class="card team"><h3><span class="tag ${m}">${lab}</span>${condIcons(r[m].c)}${condTxt(r[m].c)?esc(condTxt(r[m].c)):'<span class="free">Free</span>'+(r[m].n?' <span class="mut">'+esc(r[m].n)+'</span>':'')}</h3><div class="fmrow">${r[m].fm&&FM[r[m].fm]?`<span class="fmtag">${FM[r[m].fm].t}</span>`:''}${ldBtn(i,m,r[m])}</div><div class="slots">${r[m].s.map((id,k)=>{const c=ch(id);const p=c&&ct(c.ctp);return`<div class="slot${bad.has(m+k)?' bad':''}">${slotR(r[m],k)?`<span class="r">${slotR(r[m],k)}</span>`:''}${c?`<button class="avb" data-open="${c.id}" aria-label="เปิดข้อมูล ${esc(c.name)}">${av(c)}</button>`:'<div class="av"></div>'}${c?`<span class="ctp">${p?ctpIcon(p.name,20)+`<span class="ctpc ${/^Brilliant/.test(p.name)?'tb':/^Mighty/.test(p.name)?'tm':'tn'}">${esc(famOf(p.name).replace(/C\.T\.P\. of /,''))}${c.ctpPc&&p.opt?' #'+(pcSorted(p).findIndex(q=>q.id===c.ctpPc)+1):''}</span>`:'ไม่มี C.T.P.'}</span>`:''}</div>`}).join('')}</div>${ldBox(i,m,r[m])}</div>`;
-  $('today').innerHTML=(r.abi?team('e','ABI (Infinite Challenge) · ทีมเดียว'):team('e','Extreme')+team('l','Legend'))+(msgs.length?`<div class="card" style="grid-column:1/-1;border-color:var(--bad)"><ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
+  $('today').innerHTML=(r.abi?team('e','ABI (Infinite Challenge) · ทีมเดียว'):team('e','Extreme').replace(/<\/div>$/,scBox(i,'e')+'</div>')+team('l','Legend').replace(/<\/div>$/,scBox(i,'l')+'</div>'))+(msgs.length?`<div class="card" style="grid-column:1/-1;border-color:var(--bad)"><ul class="msg">${msgs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
 }
 function renderRounds(){
   const t=todayIdx(),only=$('onlyBad').checked;let html='';
@@ -1238,6 +1254,7 @@ document.addEventListener('click',e=>{
   if(d.sc){const[id,k,v]=d.sc.split('|'),a=SKL(ch(id),k).cats,x=a.indexOf(v);x<0?a.push(v):a.splice(x,1);upd();return}
   if(d.sadd&&skLocked(ch(d.sadd.split('|')[0]),d.sadd.split('|')[1]))return;
   if(d.sadd){const[id,k]=d.sadd.split('|');SKL(ch(id),k).lines.push({src:k==='sup'?'t1':'',eff:'',to:''});upd();return}
+  if(d.scsave){const[i,m]=d.scsave.split('|'),el=$('sc-'+m),v=+String(el.value).replace(/[^\d]/g,'');S.score=S.score||{};const D=S.score[i]=S.score[i]||{},H=D[m]=D[m]||[],td=ymd(),k=H.findIndex(h=>h.d===td);if(!v){if(k>=0)H.splice(k,1)}else if(k>=0)H[k].v=v;else H.push({d:td,v});upd();return}
   if(d.rmode&&((ch(d.rmode.split('|')[0]).rate||{})[d.rmode.split('|')[1]]||{}).tier)return;
   if(d.rmode){const[id,k,m]=d.rmode.split('|'),c=ch(id);c.rate=c.rate||{};const R=c.rate[k]=c.rate[k]&&typeof c.rate[k].pve!=='string'?c.rate[k]:{};R[m]=!effMode(c,k,m);if(R[m]&&effTier(c,k)==='F'){R.tier='';R.noAuto=true}upd();return}
   if(d.sreset){const[id,k]=d.sreset.split('|'),c=ch(id),o=(LDRFX[c.name+'|'+c.uni]||{})[k];if(!o)return;const src=k==='sup'?'t1':'';
